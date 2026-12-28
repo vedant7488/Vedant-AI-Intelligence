@@ -1918,7 +1918,7 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                 val resultTime = if (entry.isSettled && entry.settledAt > 0L) {
                     java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.settledAt))
                 } else "Awaiting result"
-                "${entry.category} • $state\nForecast: ${entry.forecast}\nResult: ${entry.actual.ifBlank { "Pending" }}\nSaved: $forecastTime • Settled: $resultTime"
+                "${entry.category}\nPREDICTION: ${entry.forecast}\nACTUAL RESULT: ${entry.actual.ifBlank { "PENDING" }}\nPREDICTION STATUS: $state\nSaved: $forecastTime • Settled: $resultTime"
             }
             val byCategory = PredictionResultTracker.categorySummaries(entries).joinToString("\n") { item ->
                 val accuracy = item.accuracyPercent?.let { String.format(java.util.Locale.US, "%.1f%%", it) } ?: "N/A"
@@ -2036,6 +2036,16 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                         }
                         if (currentOcr.isBlank() || capturedAt <= 0L || ageMs !in 0L..10_000L) {
                             Toast.makeText(this, "Fresh OCR nahi mila. Current game screen par scan complete hone dein.", Toast.LENGTH_LONG).show()
+                            return@setOnClickListener
+                        }
+                        val roundSnapshot = GameRoundScreenParser.parse(currentOcr)
+                        if (chosen.category.uppercase(Locale.US).contains("ANDAR") &&
+                            chosen.category.uppercase(Locale.US).contains("BAHAR") &&
+                            roundSnapshot?.game == "ANDAR BAHAR" &&
+                            roundSnapshot.resultCandidate in listOf("ANDAR", "BAHAR")
+                        ) {
+                            actualInput.setText(roundSnapshot.resultCandidate)
+                            Toast.makeText(this, "Andar Bahar actual-result candidate filled. Original screen se verify karke SAVE karein.", Toast.LENGTH_LONG).show()
                             return@setOnClickListener
                         }
                         val parsed = ScreenResultCandidateParser.parse(currentOcr)
