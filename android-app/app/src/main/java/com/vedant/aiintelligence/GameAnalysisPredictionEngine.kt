@@ -57,10 +57,13 @@ object GameAnalysisPredictionEngine {
         val category = categoryFor(snapshot.game)
         // History statistics are shown only after the same live verification gate passes.
         // A screen label or unverified OCR history must never unlock analysis.
-        val historyReport = if (verification.mayStartAnalysis && request.history.size >= 2) {
+        val historyReport = if (verification.mayStartAnalysis && request.ownerVerifiedHistory && request.history.size >= 2) {
             UniversalGameAnalysisEngine.analyze(category, request.history).getOrNull()
         } else null
-        val transitionValidation = if (request.ownerVerifiedHistory && request.transitionOutcomes.isNotEmpty()) {
+        val validTransitionHistory = request.transitionOutcomes.isNotEmpty() &&
+            request.transitionOutcomes.all { normalizeAndarBaharOutcome(it) != null }
+        val transitionValidation = if (request.ownerVerifiedHistory && validTransitionHistory &&
+            snapshot.game == "ANDAR BAHAR") {
             HistoricalTransitionValidationEngine.analyze(
                 request.transitionOutcomes, ownerVerifiedHistory = true, verification = gameVerification
             )
@@ -71,8 +74,9 @@ object GameAnalysisPredictionEngine {
             request.baselineAccuracyPercent.isFinite() &&
             request.baselineAccuracyPercent in 0.0..100.0 &&
             lowerBound != null && lowerBound > request.baselineAccuracyPercent
-        val candidate = transitionValidation?.candidateOutcome
-            ?: request.candidateOutcome?.takeIf { validationPass && verification.mayStartAnalysis }
+        val candidate = normalizeAndarBaharOutcome(transitionValidation?.candidateOutcome)
+            ?: normalizeAndarBaharOutcome(request.candidateOutcome)
+                ?.takeIf { validationPass && verification.mayStartAnalysis && snapshot.game == "ANDAR BAHAR" }
         val prediction = GamePredictionResultEngine.display(candidate, gameVerification)
         val reason = when {
             !verification.mayStartAnalysis -> verification.message
@@ -112,6 +116,17 @@ object GameAnalysisPredictionEngine {
         val margin = z * sqrt((p * (1.0 - p) + z * z / (4.0 * n)) / n)
         return ((center - margin) / denominator * 100.0).coerceIn(0.0, 100.0)
     }
+
+    /**
+     * This release has a verified outcome vocabulary only for Andar Bahar.
+     * Never allow arbitrary OCR/model labels to become a game prediction.
+     */
+    private fun normalizeAndarBaharOutcome(value: String?): String? =
+        when (value?.trim()?.uppercase(java.util.Locale.ROOT)) {
+            "ANDAR" -> "ANDAR"
+            "BAHAR" -> "BAHAR"
+            else -> null
+        }
 
     private fun categoryFor(game: String): UniversalGameAnalysisEngine.Category = when (game) {
         "ANDAR BAHAR" -> UniversalGameAnalysisEngine.Category.ANDAR_BAHAR
