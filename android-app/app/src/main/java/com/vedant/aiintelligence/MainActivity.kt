@@ -148,7 +148,7 @@ class MainActivity : Activity() {
         setContentView(layout)
     }
 
-    // Native animated launch intro with a locally drawn Ganesh symbol and optional flute motif.
+    // Native animated launch intro with a locally drawn Ganesh symbol and optional devotional sound motif.
 private fun showOpeningIntro() {
         val root = FrameLayout(this).apply {
             background = GradientDrawable(
@@ -168,7 +168,7 @@ private fun showOpeningIntro() {
             alpha = 0f
         }
         val divine = TextView(this).apply {
-            text = "॥ श्री कृष्ण ॥"
+            text = "॥ श्री गणेशाय नमः ॥"
             textSize = 27f
             gravity = Gravity.CENTER
             typeface = Typeface.SERIF
