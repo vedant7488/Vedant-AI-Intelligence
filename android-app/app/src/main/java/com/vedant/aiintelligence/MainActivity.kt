@@ -1918,7 +1918,7 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                 val resultTime = if (entry.isSettled && entry.settledAt > 0L) {
                     java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.settledAt))
                 } else "Awaiting result"
-                "${entry.category} • $state\nForecast: ${entry.forecast}\nActual: ${entry.actual.ifBlank { "Pending" }}\nSaved: $forecastTime • Settled: $resultTime"
+                "${entry.category} • $state\nForecast: ${entry.forecast}\nResult: ${entry.actual.ifBlank { "Pending" }}\nSaved: $forecastTime • Settled: $resultTime"
             }
             val byCategory = PredictionResultTracker.categorySummaries(entries).joinToString("\n") { item ->
                 val accuracy = item.accuracyPercent?.let { String.format(java.util.Locale.US, "%.1f%%", it) } ?: "N/A"
