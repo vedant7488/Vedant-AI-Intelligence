@@ -63,7 +63,7 @@ object GamePredictionResultEngine {
         val predicted = normalize(predictedOutcome)
         val actual = normalize(actualOutcome)
         if (predicted.isBlank() || actual.isBlank()) return "PENDING"
-        return if (predicted == actual) "MATCH: $actual" else "MISMATCH: $actual"
+        return if (predicted == actual) "WIN: $actual" else "LOSS: $actual"
     }
 
     private fun normalize(value: String?): String =
