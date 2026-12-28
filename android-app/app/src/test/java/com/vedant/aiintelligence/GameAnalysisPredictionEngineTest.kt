@@ -49,6 +49,25 @@ class GameAnalysisPredictionEngineTest {
         assertEquals("WAIT", report.prediction.status)
     }
 
+    @Test fun parserLabelsForCrashAndLotteryResolveToRulePacks() {
+        assertNotNull(GameRulesVerificationEngine.findPack("CRASH GAME"))
+        assertNotNull(GameRulesVerificationEngine.findPack("LOTTERY / DRAW"))
+    }
+
+    @Test fun descriptiveHistoryIsBlockedWhenProviderRulesAreNotImplemented() {
+        val report = GameAnalysisPredictionEngine.analyze(
+            request().copy(
+                screenText = "BACCARAT PLACE YOUR BETS ROUND #18",
+                history = listOf(
+                    UniversalGameAnalysisEngine.Observation("PLAYER"),
+                    UniversalGameAnalysisEngine.Observation("BANKER")
+                )
+            )
+        )
+        assertNull(report.analysis)
+        assertEquals("WAIT", report.prediction.status)
+    }
+
     @Test fun blocksAmbiguousScreens() {
         val report = GameAnalysisPredictionEngine.analyze(
             request().copy(screenText = "ANDAR BAHAR BACCARAT PLACE YOUR BETS")
