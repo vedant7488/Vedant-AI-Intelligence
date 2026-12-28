@@ -101,7 +101,7 @@ object PredictionResultTracker {
         val normalizedCategory = category.trim().uppercase(java.util.Locale.ROOT)
         val normalizedValue = value.trim().uppercase(java.util.Locale.ROOT)
             .replace(Regex("[^A-Z0-9]+"), " ").trim()
-        if (!normalizedCategory.contains("ANDAR") && !normalizedCategory.contains("BAHAR")) return value.trim()
+        if (!normalizedCategory.contains("ANDAR") && !normalizedCategory.contains("BAHAR")) return normalizedValue
         return when (normalizedValue) {
             "ANDAR", "ANDAR SIDE", "ANDAR WINS", "ANDAR SIDE WON", "ANDAR SIDE WINS" -> "ANDAR"
             "BAHAR", "BAHAR SIDE", "BAHAR WINS", "BAHAR SIDE WON", "BAHAR SIDE WINS" -> "BAHAR"
