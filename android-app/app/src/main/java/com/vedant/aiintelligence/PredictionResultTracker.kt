@@ -18,7 +18,7 @@ object PredictionResultTracker {
     ) {
         val isSettled: Boolean get() = actual.isNotBlank()
         val isCorrect: Boolean get() = isSettled &&
-            canonicalOutcome(category, forecast).equals(canonicalOutcome(category, actual), ignoreCase = true)
+            PredictionResultTracker.canonicalOutcome(category, forecast).equals(PredictionResultTracker.canonicalOutcome(category, actual), ignoreCase = true)
     }
 
     data class Summary(val total: Int, val settled: Int, val correct: Int, val accuracyPercent: Double?)
