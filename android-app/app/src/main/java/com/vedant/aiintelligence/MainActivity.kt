@@ -821,6 +821,14 @@ private fun showDashboard() {
             tile("📊", "STOCK ANALYSIS", "Manual OHLC • indicators • risk", ::showStockOptionsAnalysis)
         )
 
+        content.addView(dashboardCard(
+            "⚙ OWNER GAME RULE VERIFICATION",
+            "Save the exact provider, table/game variant and owner-confirmed rules. Games without an implemented rule module will remain locked.",
+            ::showGameRuleSetup
+        ), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(10) })
+
         content.addView(sectionTitle("PREDICTION RESULT & CONFIDENCE"))
         val predictionSection = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2454,6 +2462,105 @@ Add new decisions, test results, dates and next steps below. This journal is sto
             return "SCREEN TYPE: POSSIBLE STOCK/MARKET • visible market keywords detected; verify symbol and price"
         }
         return "SCREEN TYPE: NOT IDENTIFIED • generic OCR text only; no game or stock type confirmed"
+    }
+
+    /**
+     * Owner-only setup for the provider/variant/rules gate used by live analysis.
+     * Saving owner confirmation does not unlock games whose rule modules are not implemented.
+     */
+    private fun showGameRuleSetup() {
+        val packs = GameRulesVerificationEngine.catalog()
+        if (packs.isEmpty()) {
+            Toast.makeText(this, "Game rule catalog unavailable.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val labels = packs.map { "${it.displayName} • ${it.ruleStatus}" }
+        val selector = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                labels
+            )
+        }
+        val providerInput = EditText(this).apply {
+            hint = "Provider / casino name"
+            setSingleLine(true)
+            setTextColor(Color.BLACK)
+        }
+        val variantInput = EditText(this).apply {
+            hint = "Exact table / game variant"
+            setSingleLine(true)
+            setTextColor(Color.BLACK)
+        }
+        val confirmed = CheckBox(this).apply {
+            text = "I checked this provider's exact rules and confirm them as the owner"
+            setTextColor(Color.WHITE)
+        }
+        fun loadSelectedPack(position: Int) {
+            val pack = packs[position.coerceIn(packs.indices)]
+            providerInput.setText(prefs.getString("owner_verified_game_provider_${pack.gameId}", "").orEmpty())
+            variantInput.setText(prefs.getString("owner_verified_game_variant_${pack.gameId}", "").orEmpty())
+            confirmed.isChecked = prefs.getBoolean("owner_verified_game_rules_${pack.gameId}", false)
+        }
+        selector.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(
+                parent: android.widget.AdapterView<*>?,
+                view: View?,
+                position: Int,
+                id: Long
+            ) = loadSelectedPack(position)
+        }
+        val note = TextView(this).apply {
+            text = "Owner confirmation records the table details only. A game marked PROVIDER_RULES_REQUIRED or NOT_IMPLEMENTED remains blocked until its dedicated rule module is implemented and tested."
+            textSize = 12f
+            setTextColor(Color.DKGRAY)
+            setPadding(0, dp(6), 0, dp(8))
+        }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), 0)
+            addView(selector)
+            addView(providerInput)
+            addView(variantInput)
+            addView(confirmed)
+            addView(note)
+        }
+        loadSelectedPack(0)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Owner • Game Rule Verification")
+            .setView(panel)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save verification", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val pack = packs[selector.selectedItemPosition.coerceIn(packs.indices)]
+                val provider = providerInput.text.toString().trim()
+                val variant = variantInput.text.toString().trim()
+                if (provider.isBlank() || variant.isBlank() || !confirmed.isChecked) {
+                    Toast.makeText(
+                        this,
+                        "Provider, exact variant aur owner rules confirmation required hain.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setOnClickListener
+                }
+                prefs.edit()
+                    .putString("owner_verified_game_provider_${pack.gameId}", provider)
+                    .putString("owner_verified_game_variant_${pack.gameId}", variant)
+                    .putBoolean("owner_verified_game_rules_${pack.gameId}", true)
+                    .apply()
+                val message = if (pack.ruleStatus == GameRulesVerificationEngine.RuleStatus.CORE_RULE_AVAILABLE) {
+                    "Owner verification saved for ${pack.displayName}. Live OCR must still provide every required input."
+                } else {
+                    "${pack.displayName} details saved. Analysis remains locked until its provider-specific rule module is implemented."
+                }
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
     }
 
     private fun showAndarBaharScreenOcr() {
