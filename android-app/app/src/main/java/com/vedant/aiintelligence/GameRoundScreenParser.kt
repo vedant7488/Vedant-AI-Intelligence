@@ -98,7 +98,7 @@ object GameRoundScreenParser {
     }
     private fun rouletteResult(text: String): String? {
         val match = Regex(
-            """\b(?:WINNING NUMBER|LAST NUMBER|RESULT)\s*[:#\-]?\s*(0|[1-9]|[12]\d|3[0-6])\b"""
+            """\b(?:WINNING NUMBER|LAST NUMBER|RESULT)\s*[:#\-]?\s*(36|3[0-5]|[12]?[0-9])\b"""
         ).find(text) ?: return null
         return "NUMBER ${match.groupValues[1]}"
     }
