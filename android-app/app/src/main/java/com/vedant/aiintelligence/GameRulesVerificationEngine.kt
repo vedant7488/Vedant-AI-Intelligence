@@ -77,12 +77,12 @@ object GameRulesVerificationEngine {
         providerPack("bingo", "Bingo", "BINGO"),
         providerPack("video_poker", "Video Poker", "VIDEO POKER", "JACKS OR BETTER", "DEUCES WILD"),
         providerPack("pai_gow", "Pai Gow", "PAI GOW", "PAI GOW POKER"),
-        providerPack("crash", "Crash Games", "AVIATOR", "JETX", "SPACEMAN", "CRASH", "LIMBO", "HI LO CRASH"),
+        providerPack("crash", "Crash Games", "CRASH GAME", "AVIATOR", "JETX", "SPACEMAN", "CRASH", "LIMBO", "HI LO CRASH"),
         providerPack("mines", "Mines", "MINES", "MINEFIELD"),
         providerPack("plinko", "Plinko", "PLINKO", "DROP BALL"),
         providerPack("dice", "Dice Games", "DICE", "HIGH LOW DICE", "UNDER OVER"),
         providerPack("sic_bo", "Sic Bo", "SIC BO", "BIG SMALL", "HI LO"),
-        providerPack("lottery", "Lottery / Number Draw", "LOTTERY", "LOTTO", "POWERBALL", "MEGA MILLIONS", "PICK 3", "PICK 4"),
+        providerPack("lottery", "Lottery / Number Draw", "LOTTERY / DRAW", "LOTTERY DRAW", "LOTTERY", "LOTTO", "POWERBALL", "MEGA MILLIONS", "PICK 3", "PICK 4"),
         providerPack("live_game_show", "Live Game Shows", "CRAZY TIME", "MONOPOLY LIVE", "DEAL OR NO DEAL", "MEGA BALL", "DREAM CATCHER"),
         providerPack("sports", "Sports / Match Markets", "CRICKET", "FOOTBALL", "TENNIS", "BASKETBALL", "ESPORTS")
     )
