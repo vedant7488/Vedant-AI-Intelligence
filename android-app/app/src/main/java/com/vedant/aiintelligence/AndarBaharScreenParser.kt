@@ -23,8 +23,8 @@ object AndarBaharScreenParser {
 
     fun parse(ocrText: String): Result<ParsedScreen> = runCatching {
         require(ocrText.isNotBlank()) { "No OCR screen text is available. Start screen scan first." }
-        val sideRegex = Regex("\b(ANDAR|BAHAR)\b", RegexOption.IGNORE_CASE)
-        val cardRegex = Regex("\b(10|[2-9]|A|J|Q|K)\s*(?:OF\s*)?(?:HEARTS?|DIAMONDS?|CLUBS?|SPADES?)?\b", RegexOption.IGNORE_CASE)
+        val sideRegex = Regex("""\b(ANDAR|BAHAR)\b""", RegexOption.IGNORE_CASE)
+        val cardRegex = Regex("""\b(10|[2-9]|A|J|Q|K)\s*(?:OF\s*)?(?:HEARTS?|DIAMONDS?|CLUBS?|SPADES?)?\b""", RegexOption.IGNORE_CASE)
         val sides = sideRegex.findAll(ocrText).map { it.value.uppercase() }.toList()
         val cards = cardRegex.findAll(ocrText).map { it.value.trim().uppercase() }.toList()
         ParsedScreen(
@@ -107,7 +107,7 @@ object AndarBaharScreenParser {
 
     private fun normalizeRank(value: String): String? {
         // Extract the rank at the beginning of a card label; ignore its suit.
-        val token = Regex("^\s*(10|[2-9]|ACE|A|JACK|J|QUEEN|Q|KING|K)(?:\b|\s|$)")
+        val token = Regex("""^\s*(10|[2-9]|ACE|A|JACK|J|QUEEN|Q|KING|K)(?:\b|\s|$)""")
             .find(value.uppercase())?.groupValues?.get(1) ?: return null
         return when (token) {
             "A", "ACE" -> "A"
