@@ -17,7 +17,8 @@ object PredictionResultTracker {
         val settledAt: Long = 0L
     ) {
         val isSettled: Boolean get() = actual.isNotBlank()
-        val isCorrect: Boolean get() = isSettled && forecast.equals(actual, ignoreCase = true)
+        val isCorrect: Boolean get() = isSettled &&
+            canonicalOutcome(category, forecast).equals(canonicalOutcome(category, actual), ignoreCase = true)
     }
 
     data class Summary(val total: Int, val settled: Int, val correct: Int, val accuracyPercent: Double?)
@@ -73,8 +74,9 @@ object PredictionResultTracker {
     fun add(entries: List<Entry>, category: String, forecast: String, now: Long): List<Entry> {
         require(category.isNotBlank() && forecast.isNotBlank()) { "Game category aur forecast dono required hain." }
         require(category.length <= 80 && forecast.length <= 120) { "Input bahut lamba hai." }
+        val normalizedForecast = canonicalOutcome(category, forecast)
         val nextId = maxOf(now, (entries.maxOfOrNull { it.id } ?: 0L) + 1L)
-        return (entries + Entry(nextId, category.trim(), forecast.trim(), createdAt = now)).takeLast(500)
+        return (entries + Entry(nextId, category.trim(), normalizedForecast, createdAt = now)).takeLast(500)
     }
 
     fun settleById(entries: List<Entry>, id: Long, actual: String, now: Long): List<Entry> {
@@ -82,8 +84,9 @@ object PredictionResultTracker {
         require(actual.length <= 120) { "Result bahut lamba hai." }
         val index = entries.indexOfFirst { it.id == id && !it.isSettled }
         require(index >= 0) { "Selected forecast pending nahi hai. List refresh karke dobara try karein." }
+        val normalizedActual = canonicalOutcome(entries[index].category, actual)
         return entries.toMutableList().also {
-            it[index] = it[index].copy(actual = actual.trim(), settledAt = now)
+            it[index] = it[index].copy(actual = normalizedActual, settledAt = now)
         }
     }
 
@@ -91,6 +94,19 @@ object PredictionResultTracker {
         val latest = entries.lastOrNull { !it.isSettled }
             ?: throw IllegalArgumentException("Koi pending forecast nahi hai. Pehle forecast save karein.")
         return settleById(entries, latest.id, actual, now)
+    }
+
+    /** Normalize only known Andar Bahar side aliases; never guess other games' vocabularies. */
+    private fun canonicalOutcome(category: String, value: String): String {
+        val normalizedCategory = category.trim().uppercase(java.util.Locale.ROOT)
+        val normalizedValue = value.trim().uppercase(java.util.Locale.ROOT)
+            .replace(Regex("[^A-Z0-9]+"), " ").trim()
+        if (!normalizedCategory.contains("ANDAR") && !normalizedCategory.contains("BAHAR")) return value.trim()
+        return when (normalizedValue) {
+            "ANDAR", "ANDAR SIDE", "ANDAR WINS", "ANDAR SIDE WON", "ANDAR SIDE WINS" -> "ANDAR"
+            "BAHAR", "BAHAR SIDE", "BAHAR WINS", "BAHAR SIDE WON", "BAHAR SIDE WINS" -> "BAHAR"
+            else -> value.trim()
+        }
     }
 
     fun summary(entries: List<Entry>): Summary {
