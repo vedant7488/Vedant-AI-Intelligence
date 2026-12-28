@@ -2357,14 +2357,16 @@ Add new decisions, test results, dates and next steps below. This journal is sto
         val historyOutcomes = historyRows.mapNotNull { row ->
             row.split("|", limit = 3).getOrNull(1)?.takeIf { it.isNotBlank() }
         }
-        // Do not expose even descriptive game-history analysis until the
-        // exact game/provider/variant/rules/round and all required live inputs
-        // have passed the verification gate.
-        val historyReport = if (ruleGate?.mayStartAnalysis == true &&
-            category != null && historyOutcomes.size >= 2
+        // OCR-extracted history rows are explicitly UNVERIFIED and must never
+        // enter analysis. Only the separately owner-verified Andar/Bahar sequence
+        // may be analyzed, after the live game/rules/input gate passes.
+        val historyReport = if (game == "ANDAR BAHAR" &&
+            ruleGate?.mayStartAnalysis == true &&
+            ownerVerifiedOutcomes.size >= 2
         ) {
             UniversalGameAnalysisEngine.analyze(
-                category, historyOutcomes.map { UniversalGameAnalysisEngine.Observation(it) }
+                UniversalGameAnalysisEngine.Category.ANDAR_BAHAR,
+                ownerVerifiedOutcomes.map { UniversalGameAnalysisEngine.Observation(it) }
             ).getOrNull()
         } else null
 
