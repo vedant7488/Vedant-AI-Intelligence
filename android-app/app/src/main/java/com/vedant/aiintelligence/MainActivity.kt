@@ -235,7 +235,7 @@ private fun showOpeningIntro() {
         ))
         setContentView(root)
 
-        // Opening sequence: the approved Krishna artwork enters from below and
+        // Opening sequence: the approved Ganesh artwork enters from below and
         // glides upward first. The Vedant name and tagline appear only afterwards.
         val pictureEntrance = AnimatorSet().apply {
             playTogether(
