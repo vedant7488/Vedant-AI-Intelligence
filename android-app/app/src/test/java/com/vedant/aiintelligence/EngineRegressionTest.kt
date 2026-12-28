@@ -351,22 +351,45 @@ class EngineRegressionTest {
         )
     }
 
+    private fun assertParsedResult(screen: String, expectedGame: String, expectedResult: String?) {
+        val parsed = GameRoundScreenParser.parse(screen)
+        assertNotNull("Game was not identified: $screen", parsed)
+        assertEquals(expectedGame, parsed!!.game)
+        assertEquals(expectedResult, parsed.resultCandidate)
+    }
+
     @Test
-    fun sixGameParserKeepsGameHistoriesSeparateAndReadsOnlyExplicitResults() {
-        val cases = listOf(
-            "ANDAR BAHAR\nWINNER: BAHAR\nNEXT ROUND" to ("ANDAR BAHAR" to null),
-            "LIVE ROULETTE\nWINNING NUMBER: 17\nPLACE YOUR BETS" to ("ROULETTE" to "NUMBER 17"),
-            "BACCARAT\nBANKER WINS\nBETTING OPEN" to ("BACCARAT" to "BANKER"),
-            "DRAGON TIGER\nDRAGON WINS\nNEW ROUND" to ("DRAGON TIGER" to "DRAGON"),
-            "TEEN PATTI\nWINNER: PLAYER" to ("TEEN PATTI" to "PLAYER"),
-            "BLACKJACK\nDEALER WINS" to ("BLACKJACK" to "DEALER")
-        )
-        cases.forEach { (screen, expected) ->
-            val parsed = GameRoundScreenParser.parse(screen)
-            assertNotNull("Game was not identified: $screen", parsed)
-            assertEquals(expected.first, parsed!!.game)
-            assertEquals("Unexpected parsed result for screen: $screen", expected.second, parsed.resultCandidate)
-        }
+    fun parserAndarBaharIgnoresGenericWinnerLabel() {
+        assertParsedResult("ANDAR BAHAR\nWINNER: BAHAR\nNEXT ROUND", "ANDAR BAHAR", null)
+    }
+
+    @Test
+    fun parserRouletteReadsExplicitWinningNumber() {
+        assertParsedResult("LIVE ROULETTE\nWINNING NUMBER: 17\nPLACE YOUR BETS", "ROULETTE", "NUMBER 17")
+    }
+
+    @Test
+    fun parserBaccaratReadsBankerWins() {
+        assertParsedResult("BACCARAT\nBANKER WINS\nBETTING OPEN", "BACCARAT", "BANKER")
+    }
+
+    @Test
+    fun parserDragonTigerReadsDragonWins() {
+        assertParsedResult("DRAGON TIGER\nDRAGON WINS\nNEW ROUND", "DRAGON TIGER", "DRAGON")
+    }
+
+    @Test
+    fun parserTeenPattiReadsExplicitPlayerWinner() {
+        assertParsedResult("TEEN PATTI\nWINNER: PLAYER", "TEEN PATTI", "PLAYER")
+    }
+
+    @Test
+    fun parserBlackjackReadsDealerWins() {
+        assertParsedResult("BLACKJACK\nDEALER WINS", "BLACKJACK", "DEALER")
+    }
+
+    @Test
+    fun parserKeepsGameHistoriesSeparateAndRejectsAmbiguousScreens() {
         assertTrue(GameRoundScreenParser.parse("ANDAR BAHAR\nBLACKJACK") == null)
         val ocrVariants = listOf(
             "ANDARBAHAR" to "ANDAR BAHAR",
