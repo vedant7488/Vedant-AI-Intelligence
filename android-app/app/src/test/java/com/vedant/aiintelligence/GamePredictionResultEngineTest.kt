@@ -29,8 +29,8 @@ class GamePredictionResultEngineTest {
     }
 
     @Test fun settlesExactOutcomeAsWinOrLoss() {
-        assertEquals("MATCH: DRAGON", GamePredictionResultEngine.settle("Dragon", " DRAGON "))
-        assertEquals("MISMATCH: BANKER", GamePredictionResultEngine.settle("Player", "Banker"))
+        assertEquals("WIN: DRAGON", GamePredictionResultEngine.settle("Dragon", " DRAGON "))
+        assertEquals("LOSS: BANKER", GamePredictionResultEngine.settle("Player", "Banker"))
         assertEquals("PENDING", GamePredictionResultEngine.settle("Player", null))
     }
 
@@ -49,8 +49,8 @@ class GamePredictionResultEngineTest {
     }
 
     @Test fun verifiedSettlementComparesOnlyAfterAllChecksPass() {
-        assertEquals("MATCH: ANDAR", GamePredictionResultEngine.verifiedSettlement("Andar", " ANDAR ", verified))
-        assertEquals("MISMATCH: BAHAR", GamePredictionResultEngine.verifiedSettlement("Andar", "Bahar", verified))
+        assertEquals("WIN: ANDAR", GamePredictionResultEngine.verifiedSettlement("Andar", " ANDAR ", verified))
+        assertEquals("LOSS: BAHAR", GamePredictionResultEngine.verifiedSettlement("Andar", "Bahar", verified))
     }
 
     @Test fun missingForecastOrActualRemainsPendingEvenWhenVerified() {
