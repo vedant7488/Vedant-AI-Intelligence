@@ -59,7 +59,7 @@ object GameRoundScreenParser {
             // Andar Bahar winner must come from the first Joker-rank card dealt to either side,
             // never from a generic WINNER label or player/person name.
             // Accept only an explicitly labelled Andar/Bahar actual winner.
-            "ANDAR BAHAR" -> explicitWinner(normalized, listOf("ANDAR", "BAHAR"))
+            "ANDAR BAHAR" -> explicitWinner(normalized, listOf("ANDAR", "BAHAR"), allowGenericWinner = false)
             "BACCARAT" -> explicitWinner(normalized, listOf("PLAYER", "BANKER", "TIE"))
             "DRAGON TIGER" -> explicitWinner(normalized, listOf("DRAGON", "TIGER", "TIE"))
             "TEEN PATTI" -> explicitWinner(normalized, listOf("PLAYER", "DEALER"))
@@ -75,11 +75,20 @@ object GameRoundScreenParser {
         return Snapshot(game, result, roundEvidence != null, roundEvidence)
     }
 
-    private fun explicitWinner(text: String, outcomes: List<String>): String? {
+    private fun explicitWinner(
+        text: String,
+        outcomes: List<String>,
+        allowGenericWinner: Boolean = true
+    ): String? {
         val matches = outcomes.filter { outcome ->
             val escaped = Regex.escape(outcome)
+            val labelledWinner = if (allowGenericWinner) {
+                "WINNER|WON BY|RESULT|ROUND RESULT|WINNING SIDE"
+            } else {
+                "WON BY|RESULT|ROUND RESULT|WINNING SIDE"
+            }
             val patterns = listOf(
-                Regex("""\b(?:WINNER|WON BY|RESULT|ROUND RESULT|WINNING SIDE)\s*[:\-]?\s*$escaped\b"""),
+                Regex("""\b(?:$labelledWinner)\s*[:\-]?\s*$escaped\b"""),
                 Regex("""\b$escaped\s+(?:WINS|WINNER|SIDE\s+WINS|SIDE\s+WON)\b"""),
                 Regex("""\b(?:SIDE\s+WON|WON)\s+BY\s+$escaped\b""")
             )
@@ -87,7 +96,6 @@ object GameRoundScreenParser {
         }
         return matches.singleOrNull()
     }
-
     private fun rouletteResult(text: String): String? {
         val match = Regex(
             """\b(?:WINNING NUMBER|LAST NUMBER|RESULT)\s*[:#\-]?\s*(0|[1-9]|[12]\d|3[0-6])\b"""
