@@ -80,22 +80,32 @@ object GameRoundScreenParser {
         outcomes: List<String>,
         allowGenericWinner: Boolean = true
     ): String? {
-        val matches = outcomes.filter { outcome ->
+        // A generic WINNER label is not accepted as an Andar/Bahar result,
+        // but it still invalidates a conflicting explicit RESULT label.
+        val allLabelled = outcomes.filter { outcome ->
             val escaped = Regex.escape(outcome)
-            val labelledWinner = if (allowGenericWinner) {
-                "WINNER|WON BY|RESULT|ROUND RESULT|WINNING SIDE"
-            } else {
-                "WON BY|RESULT|ROUND RESULT|WINNING SIDE"
-            }
+            Regex("""\b(?:WINNER|WON BY|RESULT|ROUND RESULT|WINNING SIDE)\s*[:\-]?\s*$escaped\b""")
+                .containsMatchIn(text)
+        }
+        if (allLabelled.distinct().size > 1) return null
+
+        val acceptedLabels = if (allowGenericWinner) {
+            "WINNER|WON BY|RESULT|ROUND RESULT|WINNING SIDE"
+        } else {
+            "WON BY|RESULT|ROUND RESULT|WINNING SIDE"
+        }
+        val accepted = outcomes.filter { outcome ->
+            val escaped = Regex.escape(outcome)
             val patterns = listOf(
-                Regex("""\b(?:$labelledWinner)\s*[:\-]?\s*$escaped\b"""),
+                Regex("""\b(?:$acceptedLabels)\s*[:\-]?\s*$escaped\b"""),
                 Regex("""\b$escaped\s+(?:WINS|WINNER|SIDE\s+WINS|SIDE\s+WON)\b"""),
                 Regex("""\b(?:SIDE\s+WON|WON)\s+BY\s+$escaped\b""")
             )
             patterns.any { it.containsMatchIn(text) }
         }
-        return matches.singleOrNull()
+        return accepted.singleOrNull()
     }
+
     private fun rouletteResult(text: String): String? {
         val match = Regex(
             """\b(?:WINNING NUMBER|LAST NUMBER|RESULT)\s*[:#\-]?\s*(36|3[0-5]|[12]?[0-9])\b"""
