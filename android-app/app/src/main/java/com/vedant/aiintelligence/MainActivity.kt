@@ -279,8 +279,6 @@ private fun showOpeningIntro() {
     }
 
     private fun finishOpeningIntro() {
-        featherRotation?.cancel()
-        featherRotation = null
         OpeningFlute.stop()
         introFinish?.let { introHandler.removeCallbacks(it) }
         introFinish = null
@@ -300,8 +298,6 @@ private fun showOpeningIntro() {
     }
 
     override fun onDestroy() {
-        featherRotation?.cancel()
-        featherRotation = null
         OpeningFlute.stop()
         introFinish?.let { introHandler.removeCallbacks(it) }
         introFinish = null
