@@ -23,7 +23,8 @@ class GameAnalysisPredictionEngineTest {
         candidateOutcome = candidate,
         validationCases = validationCases,
         validationCorrect = validationCorrect,
-        baselineAccuracyPercent = 50.0
+        baselineAccuracyPercent = 50.0,
+        ownerVerifiedHistory = true
     )
 
     @Test fun identifiesAndAnalyzesGameAndAllowsValidatedCandidate() {
@@ -97,6 +98,30 @@ class GameAnalysisPredictionEngineTest {
         )
         assertNull(report.identifiedGame)
         assertEquals("WAIT", report.prediction.status)
+    }
+
+
+    @Test fun refusesArbitraryOutcomeLabelsForAndarBahar() {
+        val report = GameAnalysisPredictionEngine.analyze(request(candidate = "PLAYER"))
+        assertEquals("WAIT", report.prediction.status)
+        assertNull(report.prediction.outcome)
+    }
+
+    @Test fun refusesDescriptiveHistoryUnlessOwnerVerified() {
+        val report = GameAnalysisPredictionEngine.analyze(
+            request().copy(ownerVerifiedHistory = false)
+        )
+        assertNull(report.analysis)
+        assertEquals("WAIT", report.prediction.status)
+    }
+
+    @Test fun refusesTransitionHistoryWithForeignOutcomeVocabulary() {
+        val sequence = (0 until 140).map { if (it % 2 == 0) "ANDAR" else "PLAYER" }
+        val report = GameAnalysisPredictionEngine.analyze(
+            request(candidate = null).copy(ownerVerifiedHistory = true, transitionOutcomes = sequence)
+        )
+        assertEquals("WAIT", report.prediction.status)
+        assertNull(report.prediction.outcome)
     }
 
     @Test fun rejectsCandidateWhoseValidatedLowerBoundDoesNotBeatBaseline() {
