@@ -123,9 +123,10 @@ object GameAnalysisPredictionEngine {
      * Never allow arbitrary OCR/model labels to become a game prediction.
      */
     private fun normalizeAndarBaharOutcome(value: String?): String? =
-        when (value?.trim()?.uppercase(java.util.Locale.ROOT)) {
-            "ANDAR" -> "ANDAR"
-            "BAHAR" -> "BAHAR"
+        when (value?.trim()?.uppercase(java.util.Locale.ROOT)
+            ?.replace(Regex("[^A-Z0-9]+"), " ")?.trim()) {
+            "ANDAR", "ANDAR SIDE", "ANDAR WINS", "ANDAR SIDE WON", "ANDAR SIDE WINS" -> "ANDAR"
+            "BAHAR", "BAHAR SIDE", "BAHAR WINS", "BAHAR SIDE WON", "BAHAR SIDE WINS" -> "BAHAR"
             else -> null
         }
 
