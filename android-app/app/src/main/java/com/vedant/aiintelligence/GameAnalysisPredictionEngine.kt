@@ -76,7 +76,8 @@ object GameAnalysisPredictionEngine {
             lowerBound != null && lowerBound > request.baselineAccuracyPercent
         val candidate = normalizeAndarBaharOutcome(transitionValidation?.candidateOutcome)
             ?: normalizeAndarBaharOutcome(request.candidateOutcome)
-                ?.takeIf { validationPass && verification.mayStartAnalysis && snapshot.game == "ANDAR BAHAR" }
+                ?.takeIf { request.ownerVerifiedHistory && validationPass &&
+                    verification.mayStartAnalysis && snapshot.game == "ANDAR BAHAR" }
         val prediction = GamePredictionResultEngine.display(candidate, gameVerification)
         val reason = when {
             !verification.mayStartAnalysis -> verification.message
