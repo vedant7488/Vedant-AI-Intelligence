@@ -222,8 +222,8 @@ class EngineRegressionTest {
         entries = PredictionResultTracker.settleById(entries, entries[0].id, "red", 400L)
         entries = PredictionResultTracker.settleById(entries, entries[1].id, "RED", 500L)
 
-        assertEquals("CORRECT", PredictionResultTracker.outcomeLabel(entries[0]))
-        assertEquals("INCORRECT", PredictionResultTracker.outcomeLabel(entries[1]))
+        assertEquals("WIN", PredictionResultTracker.outcomeLabel(entries[0]))
+        assertEquals("LOSS", PredictionResultTracker.outcomeLabel(entries[1]))
         assertEquals("PENDING", PredictionResultTracker.outcomeLabel(entries[2]))
 
         val categories = PredictionResultTracker.categorySummaries(entries)
