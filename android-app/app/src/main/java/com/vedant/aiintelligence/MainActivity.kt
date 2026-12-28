@@ -1922,9 +1922,9 @@ Add new decisions, test results, dates and next steps below. This journal is sto
             }
             val byCategory = PredictionResultTracker.categorySummaries(entries).joinToString("\n") { item ->
                 val accuracy = item.accuracyPercent?.let { String.format(java.util.Locale.US, "%.1f%%", it) } ?: "N/A"
-                "${item.category}: ${item.correct}/${item.settled} correct • $accuracy • ${item.total} saved"
+                "${item.category}: ${item.correct} WIN / ${item.settled - item.correct} LOSS • $accuracy • ${item.total} saved"
             }
-            return "OVERALL\nSaved forecasts: ${summary.total}\nSettled results: ${summary.settled}\nCorrect matches: ${summary.correct}\nAccuracy: ${summary.accuracyPercent?.let { String.format(java.util.Locale.US, "%.1f%%", it) } ?: "N/A — no settled results"}\n\nACCURACY BY GAME / CATEGORY\n${byCategory.ifBlank { "No category data yet." }}\n\nLATEST FORECAST VS ACTUAL\n${recent.ifBlank { "No forecasts saved yet." }}\n\nCORRECT/INCORRECT uses exact case-insensitive label matching. Pending forecasts are excluded from accuracy. Results are owner-entered and not independently verified."
+            return "OVERALL\nSaved forecasts: ${summary.total}\nSettled results: ${summary.settled}\nWIN: ${summary.correct}\nAccuracy: ${summary.accuracyPercent?.let { String.format(java.util.Locale.US, "%.1f%%", it) } ?: "N/A — no settled results"}\n\nACCURACY BY GAME / CATEGORY\n${byCategory.ifBlank { "No category data yet." }}\n\nLATEST FORECAST VS ACTUAL\n${recent.ifBlank { "No forecasts saved yet." }}\n\nWIN/LOSS uses exact case-insensitive label matching. Pending forecasts are excluded from accuracy. Results are owner-entered and not independently verified."
         }
         val categoryInput = EditText(this).apply {
             hint = "Game/category (e.g. Baccarat, Sports, Roulette)"
