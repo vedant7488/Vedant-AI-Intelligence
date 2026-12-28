@@ -2323,6 +2323,13 @@ Add new decisions, test results, dates and next steps below. This journal is sto
         val verifiedGameId = ruleGate?.gameId.orEmpty()
         // Route live OCR through the shared identification/rules/prediction coordinator.
         // No candidate model is connected yet, so this path correctly remains WAIT.
+        val ownerVerifiedOutcomes = if (game.equals("ANDAR BAHAR", ignoreCase = true)) {
+            prefs.getString("andar_bahar_history", "").orEmpty()
+                .split(Regex("[,;\\s]+"))
+                .map { it.trim().uppercase(java.util.Locale.ROOT) }
+                .filter { it == "ANDAR" || it == "BAHAR" }
+        } else emptyList()
+
         val coordinatorReport = GameAnalysisPredictionEngine.analyze(
             GameAnalysisPredictionEngine.Request(
                 screenText = text,
@@ -2333,11 +2340,13 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                 requiredInputsPresent = if (game.equals("ANDAR BAHAR", ignoreCase = true)) {
                     AndarBaharScreenParser.explicitlyDetectedInputKeys(text)
                 } else emptySet(),
-                history = emptyList(),
+                history = ownerVerifiedOutcomes.map { UniversalGameAnalysisEngine.Observation(it) },
                 candidateOutcome = null,
                 validationCases = 0,
                 validationCorrect = 0,
-                baselineAccuracyPercent = 0.0
+                baselineAccuracyPercent = 0.0,
+                ownerVerifiedHistory = ownerVerifiedOutcomes.isNotEmpty(),
+                transitionOutcomes = ownerVerifiedOutcomes
             )
         )
         val resultDisplay = coordinatorReport.prediction

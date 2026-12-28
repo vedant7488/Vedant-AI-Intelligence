@@ -18,7 +18,9 @@ object GameAnalysisPredictionEngine {
         val candidateOutcome: String?,
         val validationCases: Int,
         val validationCorrect: Int,
-        val baselineAccuracyPercent: Double
+        val baselineAccuracyPercent: Double,
+        val ownerVerifiedHistory: Boolean = false,
+        val transitionOutcomes: List<String> = emptyList()
     )
 
     data class Report(
@@ -58,18 +60,26 @@ object GameAnalysisPredictionEngine {
         val historyReport = if (verification.mayStartAnalysis && request.history.size >= 2) {
             UniversalGameAnalysisEngine.analyze(category, request.history).getOrNull()
         } else null
+        val transitionValidation = if (request.ownerVerifiedHistory && request.transitionOutcomes.isNotEmpty()) {
+            HistoricalTransitionValidationEngine.analyze(
+                request.transitionOutcomes, ownerVerifiedHistory = true, verification = gameVerification
+            )
+        } else null
         val lowerBound = wilsonLowerBound(request.validationCorrect, request.validationCases)
         val validationPass = request.validationCases >= MIN_VALIDATION_CASES &&
             request.validationCorrect in 0..request.validationCases &&
             request.baselineAccuracyPercent.isFinite() &&
             request.baselineAccuracyPercent in 0.0..100.0 &&
             lowerBound != null && lowerBound > request.baselineAccuracyPercent
-        val candidate = request.candidateOutcome?.takeIf { validationPass && verification.mayStartAnalysis }
+        val candidate = transitionValidation?.candidateOutcome
+            ?: request.candidateOutcome?.takeIf { validationPass && verification.mayStartAnalysis }
         val prediction = GamePredictionResultEngine.display(candidate, gameVerification)
         val reason = when {
             !verification.mayStartAnalysis -> verification.message
             historyReport == null -> "History kam hai; descriptive analysis ke liye kam se kam 2 verified outcomes chahiye."
-            !validationPass -> "Candidate model out-of-sample validation gate pass nahi karta; WAIT."
+            transitionValidation?.candidateOutcome != null -> transitionValidation.detail
+            !validationPass -> transitionValidation?.detail
+                ?: "Candidate model out-of-sample validation gate pass nahi karta; WAIT."
             else -> "Candidate forecast validation gate pass karta hai. Actual result ke baad settlement karein."
         }
         return Report(

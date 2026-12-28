@@ -35,6 +35,29 @@ class GameAnalysisPredictionEngineTest {
         assertEquals("ANDAR", report.prediction.outcome)
     }
 
+    @Test fun usesOnlyOwnerVerifiedChronologicalHistoryForTransitionCandidate() {
+        val sequence = (0 until 140).map { if (it % 2 == 0) "ANDAR" else "BAHAR" }
+        val report = GameAnalysisPredictionEngine.analyze(
+            request(candidate = null).copy(
+                ownerVerifiedHistory = true,
+                transitionOutcomes = sequence
+            )
+        )
+        assertEquals("PICK READY", report.prediction.status)
+        assertNotNull(report.prediction.outcome)
+    }
+
+    @Test fun refusesTransitionCandidateWhenHistoryIsNotOwnerVerified() {
+        val sequence = (0 until 140).map { if (it % 2 == 0) "ANDAR" else "BAHAR" }
+        val report = GameAnalysisPredictionEngine.analyze(
+            request(candidate = null).copy(
+                ownerVerifiedHistory = false,
+                transitionOutcomes = sequence
+            )
+        )
+        assertEquals("WAIT", report.prediction.status)
+    }
+
     @Test fun refusesToConvertHistoryStreakIntoPredictionWithoutValidation() {
         val report = GameAnalysisPredictionEngine.analyze(request(validationCases = 20, validationCorrect = 18))
         assertEquals("WAIT", report.prediction.status)
