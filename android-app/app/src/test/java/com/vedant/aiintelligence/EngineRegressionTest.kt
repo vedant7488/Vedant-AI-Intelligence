@@ -365,7 +365,7 @@ class EngineRegressionTest {
             val parsed = GameRoundScreenParser.parse(screen)
             assertNotNull("Game was not identified: $screen", parsed)
             assertEquals(expected.first, parsed!!.game)
-            assertEquals(expected.second, parsed.resultCandidate)
+            assertEquals("Unexpected parsed result for screen: $screen", expected.second, parsed.resultCandidate)
         }
         assertTrue(GameRoundScreenParser.parse("ANDAR BAHAR\nBLACKJACK") == null)
         val ocrVariants = listOf(
