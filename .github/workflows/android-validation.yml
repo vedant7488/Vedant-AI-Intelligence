@@ -2,7 +2,7 @@ name: Vedant AI Intelligence Android validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/game-analysis-prediction-integration]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-validation.yml'
