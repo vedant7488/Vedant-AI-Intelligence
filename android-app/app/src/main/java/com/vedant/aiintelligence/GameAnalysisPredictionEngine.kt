@@ -53,7 +53,9 @@ object GameAnalysisPredictionEngine {
             liveInputsVerified = verification.mayStartAnalysis
         )
         val category = categoryFor(snapshot.game)
-        val historyReport = if (request.history.size >= 2) {
+        // History statistics are shown only after the same live verification gate passes.
+        // A screen label or unverified OCR history must never unlock analysis.
+        val historyReport = if (verification.mayStartAnalysis && request.history.size >= 2) {
             UniversalGameAnalysisEngine.analyze(category, request.history).getOrNull()
         } else null
         val lowerBound = wilsonLowerBound(request.validationCorrect, request.validationCases)
