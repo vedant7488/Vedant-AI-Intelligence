@@ -80,7 +80,8 @@ object GameRoundScreenParser {
             val escaped = Regex.escape(outcome)
             val patterns = listOf(
                 Regex("""\b(?:WINNER|WON BY|RESULT)\s*[:\-]?\s*$escaped\b"""),
-                Regex("""\b$escaped\s+(?:WINS|WINNER)\b""")
+                Regex("""\b$escaped\s+(?:WINS|WINNER|SIDE\s+WINS|SIDE\s+WON)\b"""),
+                Regex("""\b(?:SIDE\s+WON|WON)\s+BY\s+$escaped\b""")
             )
             if (patterns.any { it.containsMatchIn(text) }) return outcome
         }
