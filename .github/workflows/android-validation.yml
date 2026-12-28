@@ -1,6 +1,11 @@
 name: Vedant AI Intelligence Android validation
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/android-validation.yml'
   workflow_dispatch:
 
 permissions:
