@@ -31,4 +31,18 @@ class PredictionResultTrackerTest {
         assertEquals(0, summary.settled)
         assertEquals(null, summary.accuracyPercent)
     }
+    @Test fun andarBaharAliasesSettleAgainstCanonicalSideAndShowCanonicalResult() {
+        val saved = PredictionResultTracker.add(emptyList(), "Andar Bahar", "Andar side wins", 1L)
+        val settled = PredictionResultTracker.settleLatest(saved, "ANDAR SIDE WON", 2L)
+        assertEquals("ANDAR", settled.single().actual)
+        assertEquals("WIN", PredictionResultTracker.outcomeLabel(settled.single()))
+    }
+
+    @Test fun oppositeAndarBaharSideIsLossAndCanonicalResultIsDisplayed() {
+        val saved = PredictionResultTracker.add(emptyList(), "Andar Bahar", "ANDAR", 1L)
+        val settled = PredictionResultTracker.settleLatest(saved, "Bahar side won", 2L)
+        assertEquals("BAHAR", settled.single().actual)
+        assertEquals("LOSS", PredictionResultTracker.outcomeLabel(settled.single()))
+    }
+
 }
