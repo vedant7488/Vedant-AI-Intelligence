@@ -32,8 +32,8 @@ object PredictionResultTracker {
     /** Exact label comparison only; pending records are never counted as correct or incorrect. */
     fun outcomeLabel(entry: Entry): String = when {
         !entry.isSettled -> "PENDING"
-        entry.isCorrect -> "CORRECT"
-        else -> "INCORRECT"
+        entry.isCorrect -> "WIN"
+        else -> "LOSS"
     }
 
     /** Group categories case-insensitively while retaining a readable category label. */
