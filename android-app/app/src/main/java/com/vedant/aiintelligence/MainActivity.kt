@@ -52,7 +52,6 @@ class MainActivity : Activity() {
     private var dashboardUnlocked = false
     private val introHandler = Handler(Looper.getMainLooper())
     private var introFinish: Runnable? = null
-    private var featherRotation: ObjectAnimator? = null
     private val backgroundLockTimeoutMs = 5 * 60 * 1000L
     private val audioPermissionRequest = 502
     private var speechRecognizer: SpeechRecognizer? = null
@@ -272,8 +271,6 @@ private fun showOpeningIntro() {
             start()
         }
         // No continuous rotation: the approved artwork makes one smooth upward entrance.
-        featherRotation?.cancel()
-        featherRotation = null
         if (prefs.getBoolean("intro_sound_enabled", true)) runCatching { OpeningFlute.play(this) }
 
         val finish = Runnable { finishOpeningIntro() }
