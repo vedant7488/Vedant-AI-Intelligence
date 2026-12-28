@@ -2321,17 +2321,26 @@ Add new decisions, test results, dates and next steps below. This journal is sto
         }
 
         val verifiedGameId = ruleGate?.gameId.orEmpty()
-        val resultDisplay = GamePredictionResultEngine.display(
-            predictedOutcome = null,
-            verification = GamePredictionResultEngine.Verification(
-                gameIdentified = game != null,
-                providerAndVariantVerified =
-                    !prefs.getString("owner_verified_game_provider_$verifiedGameId", null).isNullOrBlank() &&
-                    !prefs.getString("owner_verified_game_variant_$verifiedGameId", null).isNullOrBlank(),
-                rulesOwnerConfirmed = prefs.getBoolean("owner_verified_game_rules_$verifiedGameId", false),
-                liveInputsVerified = ruleGate?.mayStartAnalysis == true
+        // Route live OCR through the shared identification/rules/prediction coordinator.
+        // No candidate model is connected yet, so this path correctly remains WAIT.
+        val coordinatorReport = GameAnalysisPredictionEngine.analyze(
+            GameAnalysisPredictionEngine.Request(
+                screenText = text,
+                provider = prefs.getString("owner_verified_game_provider_$verifiedGameId", null),
+                exactVariant = prefs.getString("owner_verified_game_variant_$verifiedGameId", null),
+                rulesConfirmedByOwner = prefs.getBoolean("owner_verified_game_rules_$verifiedGameId", false),
+                roundIsActive = snapshot?.nextRoundDetected == true,
+                requiredInputsPresent = if (game.equals("ANDAR BAHAR", ignoreCase = true)) {
+                    AndarBaharScreenParser.explicitlyDetectedInputKeys(text)
+                } else emptySet(),
+                history = emptyList(),
+                candidateOutcome = null,
+                validationCases = 0,
+                validationCorrect = 0,
+                baselineAccuracyPercent = 0.0
             )
         )
+        val resultDisplay = coordinatorReport.prediction
 
         val historyKey = game?.let { "game_history_sequence_v1_${it.replace(' ', '_')}" }
         val historyRows = historyKey?.let { prefs.getString(it, "").orEmpty() }.orEmpty()
