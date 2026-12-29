@@ -17,15 +17,15 @@ object PredictionResultTracker {
         val settledAt: Long = 0L
     ) {
         val isSettled: Boolean get() = actual.isNotBlank()
-        val isVerifiable: Boolean get() = isSettled && (!isAndarBahar(category) ||
-            (comparableOutcome(category, forecast) in setOf("ANDAR", "BAHAR") &&
-                comparableOutcome(category, actual) in setOf("ANDAR", "BAHAR")))
-        val isCorrect: Boolean get() = isVerifiable && if (isAndarBahar(category)) {
-            comparableOutcome(category, forecast) in setOf("ANDAR", "BAHAR") &&
-                comparableOutcome(category, actual) in setOf("ANDAR", "BAHAR") &&
-                comparableOutcome(category, forecast) == comparableOutcome(category, actual)
+        val isVerifiable: Boolean get() = isSettled && (!PredictionResultTracker.isAndarBahar(category) ||
+            (PredictionResultTracker.comparableOutcome(category, forecast) in setOf("ANDAR", "BAHAR") &&
+                PredictionResultTracker.comparableOutcome(category, actual) in setOf("ANDAR", "BAHAR")))
+        val isCorrect: Boolean get() = isVerifiable && if (PredictionResultTracker.isAndarBahar(category)) {
+            PredictionResultTracker.comparableOutcome(category, forecast) in setOf("ANDAR", "BAHAR") &&
+                PredictionResultTracker.comparableOutcome(category, actual) in setOf("ANDAR", "BAHAR") &&
+                PredictionResultTracker.comparableOutcome(category, forecast) == PredictionResultTracker.comparableOutcome(category, actual)
         } else {
-            comparableOutcome(category, forecast) == comparableOutcome(category, actual)
+            PredictionResultTracker.comparableOutcome(category, forecast) == PredictionResultTracker.comparableOutcome(category, actual)
         }
     }
 
