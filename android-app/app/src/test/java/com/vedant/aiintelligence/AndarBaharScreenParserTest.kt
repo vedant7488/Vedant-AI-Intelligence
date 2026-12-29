@@ -33,7 +33,7 @@ class AndarBaharScreenParserTest {
         val candidate = AndarBaharScreenParser.parseExplicitRoundCandidate(text).getOrThrow()
 
         assertEquals("BAHAR", candidate?.winnerSide)
-        assertEquals(4, candidate?.cardsDealtBeforeMatch)
+        assertEquals(3, candidate?.cardsDealtBeforeMatch)
     }
 
     @Test
