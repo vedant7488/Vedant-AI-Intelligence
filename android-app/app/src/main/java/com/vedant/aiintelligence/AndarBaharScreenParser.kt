@@ -79,13 +79,13 @@ object AndarBaharScreenParser {
             "OCR text is missing or too long for safe round parsing."
         }
         val jokerPattern = Regex(
-            """(?im)^\\s*JOKER(?:\\s+CARD)?\\s*[:=-]\\s*(10|[2-9]|A|J|Q|K)(?:\\s+OF\\s+(?:HEARTS?|DIAMONDS?|CLUBS?|SPADES?))?\\s*$"""
+            """(?im)^\s*JOKER(?:\s+CARD)?\s*[:=-]\s*(10|[2-9]|A|J|Q|K)(?:\s+OF\s+(?:HEARTS?|DIAMONDS?|CLUBS?|SPADES?))?\s*$"""
         )
         val firstSidePattern = Regex(
-            """(?im)^\\s*(?:FIRST\\s+(?:DEAL(?:ING)?\\s+)?SIDE|DEALING\\s+FIRST)\\s*[:=-]\\s*(ANDAR|BAHAR)\\s*$"""
+            """(?im)^\s*(?:FIRST\s+(?:DEAL(?:ING)?\s+)?SIDE|DEALING\s+FIRST)\s*[:=-]\s*(ANDAR|BAHAR)\s*$"""
         )
-        val andarPattern = Regex("""(?im)^\\s*ANDAR\\s+CARDS\\s*[:=-]\\s*(.+?)\\s*$""")
-        val baharPattern = Regex("""(?im)^\\s*BAHAR\\s+CARDS\\s*[:=-]\\s*(.+?)\\s*$""")
+        val andarPattern = Regex("""(?im)^\s*ANDAR\s+CARDS\s*[:=-]\s*(.+?)\s*$""")
+        val baharPattern = Regex("""(?im)^\s*BAHAR\s+CARDS\s*[:=-]\s*(.+?)\s*$""")
         fun oneValue(pattern: Regex, label: String): String {
             val matches = pattern.findAll(ocrText).toList()
             require(matches.size == 1) { "Expected exactly one clearly labelled $label field." }
