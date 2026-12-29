@@ -364,6 +364,11 @@ class EngineRegressionTest {
     }
 
     @Test
+    fun parserAndarBaharAcceptsExplicitResultLabelOnSameLine() {
+        assertParsedResult("ANDAR BAHAR\nRESULT: BAHAR\nNEXT ROUND", "ANDAR BAHAR", "BAHAR")
+    }
+
+    @Test
     fun parserRouletteReadsExplicitWinningNumber() {
         assertParsedResult("LIVE ROULETTE\nWINNING NUMBER: 17\nPLACE YOUR BETS", "ROULETTE", "NUMBER 17")
     }
