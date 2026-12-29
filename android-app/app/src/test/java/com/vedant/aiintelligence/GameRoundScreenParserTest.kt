@@ -1,6 +1,7 @@
 package com.vedant.aiintelligence
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -50,5 +51,4 @@ class GameRoundScreenParserTest {
     @Test fun gameLobbyWithTwoCasinoGamesRemainsAmbiguous() {
         assertNull(GameRoundScreenParser.parse("BACCARAT PAI GOW PLACE YOUR BETS"))
     }
-
 }
