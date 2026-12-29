@@ -2038,6 +2038,28 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                             Toast.makeText(this, "Fresh OCR nahi mila. Current game screen par scan complete hone dein.", Toast.LENGTH_LONG).show()
                             return@setOnClickListener
                         }
+                        // Andar-Bahar needs its own card/Joker rule parser; never
+                        // use a generic WINNER label to settle this game's result.
+                        if (GameRoundScreenParser.parse(currentOcr)?.game == "ANDAR BAHAR") {
+                            AndarBaharScreenParser.parseExplicitRoundCandidate(currentOcr).fold(
+                                onSuccess = { candidate ->
+                                    if (candidate == null) {
+                                        Toast.makeText(this, "Andar-Bahar: Joker match OCR mein nahi mila. Result manually verify karein.", Toast.LENGTH_LONG).show()
+                                    } else {
+                                        actualInput.setText(candidate.winnerSide)
+                                        Toast.makeText(
+                                            this,
+                                            "Andar-Bahar candidate: ${candidate.winnerSide} • Joker ${candidate.matchingCard}. Screen verify karke hi SAVE karein.",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                },
+                                onFailure = { error ->
+                                    Toast.makeText(this, error.message ?: "Andar-Bahar OCR fields unclear.", Toast.LENGTH_LONG).show()
+                                }
+                            )
+                            return@setOnClickListener
+                        }
                         val parsed = ScreenResultCandidateParser.parse(currentOcr)
                         parsed.fold(
                             onSuccess = { result ->
