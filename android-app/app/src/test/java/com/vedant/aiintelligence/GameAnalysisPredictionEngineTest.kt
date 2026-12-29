@@ -35,7 +35,7 @@ class GameAnalysisPredictionEngineTest {
     @Test fun ownerHistoryParserPreservesValidChronologicalSequence() {
         assertEquals(
             listOf("ANDAR", "BAHAR", "ANDAR"),
-            AndarBaharScreenParser.parseOwnerVerifiedHistory("andar, bahar\\nANDAR")
+            AndarBaharScreenParser.parseOwnerVerifiedHistory("andar, bahar\nANDAR")
         )
         assertNull(AndarBaharScreenParser.parseOwnerVerifiedHistory(" , ; "))
     }
