@@ -2465,6 +2465,7 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                 append("NEXT GAME PICK: ").append(resultDisplay.outcome).append("\n")
             }
             append(resultDisplay.detail).append("\n")
+            append("LAST RESULT: ").append(snapshot?.resultCandidate ?: "NOT VERIFIED").append("\\n")
             append("ACTUAL RESULT: Only owner-confirmed results count toward accuracy. Check Result Tracker.")
         }
     }
