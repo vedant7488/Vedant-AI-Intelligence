@@ -79,6 +79,26 @@ object AndarBaharScreenParser {
     }
 
     /**
+     * Derive a winner only from four explicitly labelled, ordered OCR fields.
+     * Unlabelled card-like text is never treated as a result.
+     */
+    fun parseExplicitRoundResult(ocrText: String): String? {
+        if (ocrText.isBlank() || ocrText.length > 20_000) return null
+        val joker = Regex("(?im)^\\s*JOKER(?:\\s+CARD)?\\s*[:=-]\\s*(10|[2-9]|A|J|Q|K)(?:\\s+OF\\s+(?:HEARTS?|DIAMONDS?|CLUBS?|SPADES?))?\\s*$")
+            .find(ocrText)?.groupValues?.get(1) ?: return null
+        val firstSide = Regex("(?im)^\\s*(?:FIRST\\s+(?:DEAL(?:ING)?\\s+)?SIDE|DEALING\\s+FIRST)\\s*[:=-]\\s*(ANDAR|BAHAR)\\s*$")
+            .find(ocrText)?.groupValues?.get(1) ?: return null
+        fun readCards(label: String): List<String>? {
+            val raw = Regex("(?im)^\\s*" + label + "\\s+CARDS\\s*[:=-]\\s*(.+?)\\s*$")
+                .find(ocrText)?.groupValues?.get(1) ?: return null
+            val cards = raw.split(Regex("[,;|]")).map { it.trim() }
+            return cards.takeIf { it.isNotEmpty() && it.all { card -> normalizeRank(card) != null } }
+        }
+        val andar = readCards("ANDAR") ?: return null
+        val bahar = readCards("BAHAR") ?: return null
+        return evaluateRound(joker, andar, bahar, firstSide).getOrNull()?.winnerSide
+    }
+    /**
      * andarCards and baharCards must each be in the order dealt to that side.
      * firstSide must be the side that received the first card after the Joker.
      * Returns null when no matching rank appears in the supplied sequence.
