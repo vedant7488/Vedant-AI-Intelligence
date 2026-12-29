@@ -44,7 +44,7 @@ object AndarBaharScreenParser {
      */
     fun parseOwnerVerifiedHistory(raw: String): List<String>? {
         if (raw.isBlank() || raw.length > 20_000) return null
-        val tokens = raw.split(Regex("[,;\\\\s]+"))
+        val tokens = raw.split(Regex("[,;\\s]+"))
             .map { it.trim().uppercase(java.util.Locale.ROOT) }
             .filter { it.isNotBlank() }
         return tokens.takeIf { it.isNotEmpty() && it.all { outcome -> outcome == "ANDAR" || outcome == "BAHAR" } }
