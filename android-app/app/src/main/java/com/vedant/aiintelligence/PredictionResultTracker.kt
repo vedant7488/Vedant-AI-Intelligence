@@ -17,7 +17,13 @@ object PredictionResultTracker {
         val settledAt: Long = 0L
     ) {
         val isSettled: Boolean get() = actual.isNotBlank()
-        val isCorrect: Boolean get() = isSettled && comparableOutcome(category, forecast) == comparableOutcome(category, actual)
+        val isCorrect: Boolean get() = isSettled && if (isAndarBahar(category)) {
+            comparableOutcome(category, forecast) in setOf("ANDAR", "BAHAR") &&
+                comparableOutcome(category, actual) in setOf("ANDAR", "BAHAR") &&
+                comparableOutcome(category, forecast) == comparableOutcome(category, actual)
+        } else {
+            comparableOutcome(category, forecast) == comparableOutcome(category, actual)
+        }
     }
 
     data class Summary(val total: Int, val settled: Int, val correct: Int, val accuracyPercent: Double?)
