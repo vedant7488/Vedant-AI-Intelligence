@@ -48,6 +48,28 @@ class GameAnalysisPredictionEngineTest {
         assertNotNull(report.prediction.outcome)
     }
 
+    @Test fun exposesChronologicalHoldoutMetricsForPredictionAudit() {
+        val sequence = (0 until 140).map { if (it % 2 == 0) "ANDAR" else "BAHAR" }
+        val report = GameAnalysisPredictionEngine.analyze(
+            request(candidate = null).copy(transitionOutcomes = sequence)
+        )
+        assertEquals("VALIDATED HISTORICAL SIGNAL — CANDIDATE ONLY", report.transitionStatus)
+        assertEquals(98, report.transitionTrainingRows)
+        assertTrue(report.transitionTestedPredictions >= 30)
+        assertNotNull(report.transitionAccuracyPercent)
+        assertNotNull(report.transitionBaselineAccuracyPercent)
+    }
+
+    @Test fun failedChronologicalHoldoutCannotBeBypassedByFallbackCandidate() {
+        val sequence = (0 until 2_000).map { if ((it / 2) % 2 == 0) "ANDAR" else "BAHAR" }
+        val report = GameAnalysisPredictionEngine.analyze(
+            request(candidate = "ANDAR").copy(transitionOutcomes = sequence)
+        )
+        assertEquals("WAIT", report.prediction.status)
+        assertNull(report.prediction.outcome)
+        assertTrue(report.transitionStatus!!.startsWith("WAIT"))
+    }
+
     @Test fun refusesTransitionCandidateWhenHistoryIsNotOwnerVerified() {
         val sequence = (0 until 140).map { if (it % 2 == 0) "ANDAR" else "BAHAR" }
         val report = GameAnalysisPredictionEngine.analyze(
