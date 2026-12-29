@@ -2,7 +2,7 @@ name: Vedant AI Intelligence Android validation
 
 on:
   push:
-    branches: [main, feature/game-analysis-prediction-integration, fix/parser-label-same-line-20261229, feature/anti-capture-privacy-20261229]
+    branches: [main, feature/game-analysis-prediction-integration, fix/parser-label-same-line-20261229, feature/anti-capture-privacy-20261229, test/side-by-side-install-20261229]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-validation.yml'
