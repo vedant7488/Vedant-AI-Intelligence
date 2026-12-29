@@ -62,5 +62,10 @@ class PredictionResultTrackerTest {
             settledAt = 200L
         )
         assertFalse(entry.isCorrect)
+        assertFalse(entry.isVerifiable)
+        assertEquals("UNVERIFIED", PredictionResultTracker.outcomeLabel(entry))
+        val summary = PredictionResultTracker.summary(listOf(entry))
+        assertEquals(0, summary.settled)
+        assertEquals(null, summary.accuracyPercent)
     }
 }
