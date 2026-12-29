@@ -2391,7 +2391,14 @@ Add new decisions, test results, dates and next steps below. This journal is sto
         val casino = CasinoScreenParser.parse(text).getOrNull()
         val betting = BettingScreenParser.parse(text).getOrNull()
         val stock = StockScreenParser.parse(text).getOrNull()
+        val andarBaharResultCandidate = if (game == "ANDAR BAHAR") {
+            AndarBaharScreenParser.parseExplicitRoundCandidate(text).getOrNull()
+        } else null
         val candidateDetails = buildList {
+            andarBaharResultCandidate?.let {
+                add("Andar-Bahar actual-result candidate: ${it.winnerSide} (OCR UNVERIFIED; owner confirmation required)")
+                add("Matching Joker rank: ${it.matchingCard}; cards before match: ${it.cardsDealtBeforeMatch}")
+            }
             snapshot?.resultCandidate?.let { add("Visible result candidate: $it (OCR UNVERIFIED)") }
             if (snapshot?.nextRoundDetected == true) add("Round signal: ${snapshot.nextRoundEvidence}")
             if (casino?.decimalOddsCandidates?.isNotEmpty() == true)
