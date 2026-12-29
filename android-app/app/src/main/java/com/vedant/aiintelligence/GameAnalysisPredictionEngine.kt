@@ -30,7 +30,12 @@ object GameAnalysisPredictionEngine {
         val analysis: UniversalGameAnalysisEngine.Report?,
         val prediction: GamePredictionResultEngine.ResultDisplay,
         val validationLowerBoundPercent: Double?,
-        val message: String
+        val message: String,
+        val transitionStatus: String? = null,
+        val transitionTrainingRows: Int = 0,
+        val transitionTestedPredictions: Int = 0,
+        val transitionAccuracyPercent: Double? = null,
+        val transitionBaselineAccuracyPercent: Double? = null
     )
 
     fun analyze(request: Request): Report {
@@ -74,10 +79,17 @@ object GameAnalysisPredictionEngine {
             request.baselineAccuracyPercent.isFinite() &&
             request.baselineAccuracyPercent in 0.0..100.0 &&
             lowerBound != null && lowerBound > request.baselineAccuracyPercent
-        val candidate = normalizeAndarBaharOutcome(transitionValidation?.candidateOutcome)
-            ?: normalizeAndarBaharOutcome(request.candidateOutcome)
+        // If chronological history was evaluated, its result is authoritative:
+        // a failed/insufficient holdout must not be bypassed by a second candidate.
+        // A separately supplied candidate is allowed only when no transition
+        // evaluation was possible and it passes the independent validation gate.
+        val candidate = if (transitionValidation != null) {
+            normalizeAndarBaharOutcome(transitionValidation.candidateOutcome)
+        } else {
+            normalizeAndarBaharOutcome(request.candidateOutcome)
                 ?.takeIf { request.ownerVerifiedHistory && validationPass &&
                     verification.mayStartAnalysis && snapshot.game == "ANDAR BAHAR" }
+        }
         val prediction = GamePredictionResultEngine.display(candidate, gameVerification)
         val reason = when {
             !verification.mayStartAnalysis -> verification.message
@@ -94,7 +106,12 @@ object GameAnalysisPredictionEngine {
             analysis = historyReport,
             prediction = prediction,
             validationLowerBoundPercent = lowerBound,
-            message = reason
+            message = reason,
+            transitionStatus = transitionValidation?.status,
+            transitionTrainingRows = transitionValidation?.trainingRows ?: 0,
+            transitionTestedPredictions = transitionValidation?.testedPredictions ?: 0,
+            transitionAccuracyPercent = transitionValidation?.accuracyPercent,
+            transitionBaselineAccuracyPercent = transitionValidation?.baselineAccuracyPercent
         )
     }
 
