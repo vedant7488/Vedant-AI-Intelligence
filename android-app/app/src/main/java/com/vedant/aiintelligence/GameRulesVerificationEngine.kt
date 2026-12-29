@@ -83,7 +83,7 @@ object GameRulesVerificationEngine {
         providerPack("dice", "Dice Games", "DICE", "HIGH LOW DICE", "UNDER OVER"),
         providerPack("sic_bo", "Sic Bo", "SIC BO", "BIG SMALL", "HI LO"),
         providerPack("lottery", "Lottery / Number Draw", "LOTTERY / DRAW", "LOTTERY DRAW", "LOTTERY", "LOTTO", "POWERBALL", "MEGA MILLIONS", "PICK 3", "PICK 4"),
-        providerPack("live_game_show", "Live Game Shows", "CRAZY TIME", "MONOPOLY LIVE", "DEAL OR NO DEAL", "MEGA BALL", "DREAM CATCHER"),
+        providerPack("live_game_show", "Live Game Shows", "LIVE GAME SHOW", "CRAZY TIME", "MONOPOLY LIVE", "DEAL OR NO DEAL", "MEGA BALL", "DREAM CATCHER"),
         providerPack("sports", "Sports / Match Markets", "CRICKET", "FOOTBALL", "TENNIS", "BASKETBALL", "ESPORTS")
     )
 
