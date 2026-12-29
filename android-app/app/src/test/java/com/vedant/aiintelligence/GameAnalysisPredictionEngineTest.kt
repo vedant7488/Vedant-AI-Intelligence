@@ -27,6 +27,19 @@ class GameAnalysisPredictionEngineTest {
         ownerVerifiedHistory = true
     )
 
+    @Test fun ownerHistoryParserRejectsMixedOrUnknownLabelsWithoutCompressingSequence() {
+        assertNull(AndarBaharScreenParser.parseOwnerVerifiedHistory("ANDAR, UNKNOWN, BAHAR"))
+        assertNull(AndarBaharScreenParser.parseOwnerVerifiedHistory("ANDAR, PLAYER, BAHAR"))
+    }
+
+    @Test fun ownerHistoryParserPreservesValidChronologicalSequence() {
+        assertEquals(
+            listOf("ANDAR", "BAHAR", "ANDAR"),
+            AndarBaharScreenParser.parseOwnerVerifiedHistory("andar, bahar\\nANDAR")
+        )
+        assertNull(AndarBaharScreenParser.parseOwnerVerifiedHistory(" , ; "))
+    }
+
     @Test fun identifiesAndAnalyzesGameAndAllowsValidatedCandidate() {
         val report = GameAnalysisPredictionEngine.analyze(request())
         assertEquals("ANDAR BAHAR", report.identifiedGame)
