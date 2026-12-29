@@ -84,7 +84,7 @@ object GameRoundScreenParser {
         // but it still invalidates a conflicting explicit RESULT label.
         val allLabelled = outcomes.filter { outcome ->
             val escaped = Regex.escape(outcome)
-            Regex("""\b(?:WINNER|WON BY|RESULT|ROUND RESULT|WINNING SIDE)\s*[:\-]?\s*$escaped\b""")
+            Regex("""\b(?:WINNER|WON BY|RESULT|ROUND RESULT|WINNING SIDE)[ \t]*[:\-]?[ \t]*$escaped\b""")
                 .containsMatchIn(text)
         }
         if (allLabelled.distinct().size > 1) return null
@@ -97,9 +97,9 @@ object GameRoundScreenParser {
         val accepted = outcomes.filter { outcome ->
             val escaped = Regex.escape(outcome)
             val patterns = listOf(
-                Regex("""\b(?:$acceptedLabels)\s*[:\-]?\s*$escaped\b"""),
-                Regex("""\b$escaped\s+(?:WINS|WINNER|SIDE\s+WINS|SIDE\s+WON)\b"""),
-                Regex("""\b(?:SIDE\s+WON|WON)\s+BY\s+$escaped\b""")
+                Regex("""\b(?:$acceptedLabels)[ \t]*[:\-]?[ \t]*$escaped\b"""),
+                Regex("""\b$escaped[ \t]+(?:WINS|WINNER|SIDE[ \t]+WINS|SIDE[ \t]+WON)\b"""),
+                Regex("""\b(?:SIDE[ \t]+WON|WON)[ \t]+BY[ \t]+$escaped\b""")
             )
             patterns.any { it.containsMatchIn(text) }
         }
