@@ -66,6 +66,45 @@ object AndarBaharScreenParser {
         return found
     }
 
+
+    /**
+     * Extracts a provisional round-result candidate only from four explicitly
+     * labelled OCR fields. OCR is fallible: callers MUST display this as
+     * UNVERIFIED and require owner confirmation before saving/settling it.
+     * Duplicate labels, missing fields, malformed cards or an incomplete deal
+     * fail closed rather than guessing a winner.
+     */
+    fun parseExplicitRoundCandidate(ocrText: String): Result<RoundResult?> = runCatching {
+        require(ocrText.isNotBlank() && ocrText.length <= 20_000) {
+            "OCR text is missing or too long for safe round parsing."
+        }
+        val jokerPattern = Regex(
+            """(?im)^\\s*JOKER(?:\\s+CARD)?\\s*[:=-]\\s*(10|[2-9]|A|J|Q|K)(?:\\s+OF\\s+(?:HEARTS?|DIAMONDS?|CLUBS?|SPADES?))?\\s*$"""
+        )
+        val firstSidePattern = Regex(
+            """(?im)^\\s*(?:FIRST\\s+(?:DEAL(?:ING)?\\s+)?SIDE|DEALING\\s+FIRST)\\s*[:=-]\\s*(ANDAR|BAHAR)\\s*$"""
+        )
+        val andarPattern = Regex("""(?im)^\\s*ANDAR\\s+CARDS\\s*[:=-]\\s*(.+?)\\s*$""")
+        val baharPattern = Regex("""(?im)^\\s*BAHAR\\s+CARDS\\s*[:=-]\\s*(.+?)\\s*$""")
+        fun oneValue(pattern: Regex, label: String): String {
+            val matches = pattern.findAll(ocrText).toList()
+            require(matches.size == 1) { "Expected exactly one clearly labelled $label field." }
+            return matches.single().groupValues[1].trim()
+        }
+        fun cards(value: String, label: String): List<String> {
+            val parsed = value.split(Regex("""[,;|]""")).map { it.trim() }.filter { it.isNotEmpty() }
+            require(parsed.isNotEmpty() && parsed.all { normalizeRank(it) != null }) {
+                "$label cards are incomplete or unclear; use comma-separated card ranks."
+            }
+            return parsed
+        }
+        val joker = oneValue(jokerPattern, "Joker")
+        val firstSide = oneValue(firstSidePattern, "first dealing side")
+        val andarCards = cards(oneValue(andarPattern, "Andar cards"), "Andar")
+        val baharCards = cards(oneValue(baharPattern, "Bahar cards"), "Bahar")
+        evaluateRound(joker, andarCards, baharCards, firstSide).getOrThrow()
+    }
+
     /**
      * andarCards and baharCards must each be in the order dealt to that side.
      * firstSide must be the side that received the first card after the Joker.
