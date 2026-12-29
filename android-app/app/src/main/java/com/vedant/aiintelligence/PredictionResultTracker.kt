@@ -17,7 +17,10 @@ object PredictionResultTracker {
         val settledAt: Long = 0L
     ) {
         val isSettled: Boolean get() = actual.isNotBlank()
-        val isCorrect: Boolean get() = isSettled && if (isAndarBahar(category)) {
+        val isVerifiable: Boolean get() = isSettled && (!isAndarBahar(category) ||
+            (comparableOutcome(category, forecast) in setOf("ANDAR", "BAHAR") &&
+                comparableOutcome(category, actual) in setOf("ANDAR", "BAHAR")))
+        val isCorrect: Boolean get() = isVerifiable && if (isAndarBahar(category)) {
             comparableOutcome(category, forecast) in setOf("ANDAR", "BAHAR") &&
                 comparableOutcome(category, actual) in setOf("ANDAR", "BAHAR") &&
                 comparableOutcome(category, forecast) == comparableOutcome(category, actual)
@@ -38,6 +41,7 @@ object PredictionResultTracker {
     /** Exact label comparison only; pending records are never counted as correct or incorrect. */
     fun outcomeLabel(entry: Entry): String = when {
         !entry.isSettled -> "PENDING"
+        !entry.isVerifiable -> "UNVERIFIED"
         entry.isCorrect -> "CORRECT"
         else -> "INCORRECT"
     }
@@ -46,7 +50,7 @@ object PredictionResultTracker {
     fun categorySummaries(entries: List<Entry>): List<CategorySummary> =
         entries.groupBy { it.category.trim().lowercase(java.util.Locale.ROOT) }
             .map { (_, group) ->
-                val settled = group.filter { it.isSettled }
+                val settled = group.filter { it.isVerifiable }
                 val correct = settled.count { it.isCorrect }
                 CategorySummary(
                     category = group.first().category.trim(),
@@ -127,7 +131,7 @@ object PredictionResultTracker {
     }
 
     fun summary(entries: List<Entry>): Summary {
-        val settled = entries.filter { it.isSettled }
+        val settled = entries.filter { it.isVerifiable }
         val correct = settled.count { it.isCorrect }
         return Summary(entries.size, settled.size, correct,
             if (settled.isEmpty()) null else correct * 100.0 / settled.size)
