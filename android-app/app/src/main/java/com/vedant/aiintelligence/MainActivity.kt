@@ -2225,6 +2225,23 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                 }
                 val message = result.fold(
                     onSuccess = { r ->
+                        val andarBaharDetail = if (UniversalGameAnalysisEngine.Category.values()[category.selectedItemPosition] == UniversalGameAnalysisEngine.Category.ANDAR_BAHAR) {
+                            AndarBaharHistoryAnalysis.analyze(observations.map { it.outcome }).fold(
+                                onSuccess = { report ->
+                                    val a = report.sequenceAnalysis
+                                    val e = report.walkForwardEvaluation
+                                    "A/B ENGINE • HISTORICAL ONLY\nSequence: " + report.sequence +
+                                    "\nAndar: " + a.andarCount + " • Bahar: " + a.baharCount +
+                                    "\nLatest: " + a.latestSide + " • Streak: " + a.latestStreak +
+                                    "\nTransition estimate (NOT prediction): Andar " + String.format(java.util.Locale.US, "%.1f%%", a.estimatedNextAndarPercent) +
+                                    " • Bahar " + String.format(java.util.Locale.US, "%.1f%%", a.estimatedNextBaharPercent) +
+                                    (e?.let { "\nWalk-forward rounds: " + it.evaluatedRounds + " • Model Brier: " + String.format(java.util.Locale.US, "%.4f", it.modelBrierScore) + " • Baseline: " + String.format(java.util.Locale.US, "%.4f", it.baselineBrierScore) + "\nCalibration gap: " + String.format(java.util.Locale.US, "%.2f pp", it.calibrationGapPercentagePoints) + " • Beats baseline: " + it.modelBeatsBaseline } ?: "\nWalk-forward: needs at least 3 results.") +
+                                    "\nForecast validated: " + a.forecastValidated + "\n" + a.status + "\n\n"
+                                },
+                                onFailure = { error -> "A/B ENGINE ERROR: " + (error.message ?: "invalid history") + "\n\n" }
+                            )
+                        } else ""
+                        andarBaharDetail +
                         "Category: ${r.category}\nOwner-entered records (source not independently verified): ${r.sampleSize}\n\nHistorical results:\n" +
                         r.frequenciesPercent.entries.joinToString("\n") { "${it.key}: ${"%.1f".format(it.value)}% (${r.counts[it.key]})" } +
                         "\n\nLatest result: ${r.latestOutcome}\nCurrent streak: ${r.latestStreak}" +
