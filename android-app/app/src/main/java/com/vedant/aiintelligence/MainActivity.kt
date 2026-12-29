@@ -2111,7 +2111,7 @@ Add new decisions, test results, dates and next steps below. This journal is sto
         val packs = GameRulesVerificationEngine.catalog()
         val labels = packs.map { pack ->
             val status = if (pack.ruleStatus == GameRulesVerificationEngine.RuleStatus.CORE_RULE_AVAILABLE)
-                "CORE RULE BASELINE" else "PROVIDER RULES REQUIRED"
+                "RULE BASELINE • LIVE NOT READY" else "RULES REQUIRED • LIVE LOCKED"
             pack.displayName + " • " + status
         }.toTypedArray()
         AlertDialog.Builder(this)
@@ -2119,18 +2119,35 @@ Add new decisions, test results, dates and next steps below. This journal is sto
             .setMessage("All listed games share the same safety and verification framework, but each game needs its own exact provider/variant rules and outcome parser. Listing a game does not mean its live predictor is complete.")
             .setItems(labels) { _, which ->
                 val pack = packs[which]
+                val pipelineStatus = if (pack.gameId == "andar_bahar") {
+                    "1. LISTED: PASS" +
+                    "\n2. RULES MAPPED: CORE BASELINE ONLY — exact provider/table variant still needs owner confirmation" +
+                    "\n3. PARSER READY: parser foundation exists; provider-specific live OCR validation is pending" +
+                    "\n4. ACTUAL RESULT VERIFIED: NOT YET" +
+                    "\n5. PREDICTION TESTED: NOT YET — historical estimates are not a validated forecast" +
+                    "\n6. LIVE READY: LOCKED"
+                } else {
+                    "1. LISTED: PASS" +
+                    "\n2. RULES MAPPED: PROVIDER / VARIANT RULES REQUIRED" +
+                    "\n3. PARSER READY: NOT IMPLEMENTED / VERIFIED" +
+                    "\n4. ACTUAL RESULT VERIFIED: NOT YET" +
+                    "\n5. PREDICTION TESTED: NOT YET" +
+                    "\n6. LIVE READY: LOCKED"
+                }
                 val status = if (pack.ruleStatus == GameRulesVerificationEngine.RuleStatus.CORE_RULE_AVAILABLE)
-                    "Core mathematical rules are documented, but live card extraction and round inputs are still required."
+                    "Core mathematical rules are documented, but exact provider/table rules, live card extraction, result verification and prediction validation remain outstanding."
                 else
-                    "This game's provider-specific rules, scoring, tie handling, payout and live outcome parser are not yet implemented and verified."
+                    "Provider-specific rules, scoring, tie handling, payout, outcome parser, actual-result verification and prediction tests are outstanding."
                 AlertDialog.Builder(this)
                     .setTitle(pack.displayName)
                     .setMessage(
-                        "Status: " + pack.ruleStatus +
+                        "Directory rule status: " + pack.ruleStatus +
+                        "\n\nPIPELINE READINESS" +
+                        "\n" + pipelineStatus +
                         "\n\nWinning condition reference: " + pack.winConditionSummary +
                         "\n\nRequired live inputs: " + pack.requiredInputs.joinToString(", ") +
                         "\n\n" + status +
-                        "\n\nPrediction remains WAIT until exact rules and live round data are verified."
+                        "\n\nA listed game is not a live predictor. Prediction and settlement stay locked until the exact provider variant, parser, actual result and prediction tests are independently verified."
                     )
                     .setPositiveButton("Open history analysis") { _, _ ->
                         showUniversalGameAnalysis(
