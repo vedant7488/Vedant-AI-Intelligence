@@ -45,6 +45,18 @@ object GameRoundScreenParser {
         GameRule("BINGO", Regex("""\bBINGO\b""", RegexOption.IGNORE_CASE)),
         GameRule("CRASH GAME", Regex("""\b(?:AVIATOR|CRASH GAME|CRASH)\b(?=[\s\S]{0,120}\b(?:MULTIPLIER|ROUND|BET|CASH OUT|CASHOUT|LIVE)\b)|\bAVIATOR\b""", RegexOption.IGNORE_CASE)),
         GameRule("SLOTS", Regex("""\b(?:SLOT GAME|SLOTS)\b""", RegexOption.IGNORE_CASE))
+        GameRule("VIDEO POKER", Regex("""\b(?:VIDEO POKER|JACKS OR BETTER|DEUCES WILD)\b""", RegexOption.IGNORE_CASE)),
+        GameRule("POKER", Regex("""\b(?:TEXAS HOLD.?EM|OMAHA POKER|7 CARD STUD|POKER TABLE)\b""", RegexOption.IGNORE_CASE)),
+        GameRule("CARIBBEAN STUD", Regex("""\bCARIBBEAN STUD\b""", RegexOption.IGNORE_CASE)),
+        GameRule("CASINO HOLD EM", Regex("""\bCASINO HOLD[’\x27]?\s*EM\b""", RegexOption.IGNORE_CASE)),
+        GameRule("THREE CARD POKER", Regex("""\b(?:THREE CARD POKER|3 CARD POKER)\b""", RegexOption.IGNORE_CASE)),
+        GameRule("ULTIMATE TEXAS HOLD EM", Regex("""\bULTIMATE TEXAS HOLD[’\x27]?\s*EM\b""", RegexOption.IGNORE_CASE)),
+        GameRule("PAI GOW", Regex("""\bPAI GOW(?: POKER)?\b""", RegexOption.IGNORE_CASE)),
+        GameRule("SIC BO", Regex("""\bSIC[ -]?BO\b""", RegexOption.IGNORE_CASE)),
+        GameRule("DICE", Regex("""\b(?:DICE GAME|HIGH LOW DICE|UNDER OVER DICE)\b""", RegexOption.IGNORE_CASE)),
+        GameRule("MINES", Regex("""\b(?:MINES|MINEFIELD)\b(?=[\s\S]{0,100}\b(?:GRID|TILES|GEMS)\b)""", RegexOption.IGNORE_CASE)),
+        GameRule("PLINKO", Regex("""\bPLINKO\b""", RegexOption.IGNORE_CASE)),
+        GameRule("LIVE GAME SHOW", Regex("""\b(?:CRAZY TIME|MONOPOLY LIVE|DREAM CATCHER|DEAL OR NO DEAL|MEGA BALL)\b""", RegexOption.IGNORE_CASE))
     )
 
     fun parse(text: String): Snapshot? {
