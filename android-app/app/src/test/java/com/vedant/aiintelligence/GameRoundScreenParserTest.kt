@@ -42,6 +42,7 @@ class GameRoundScreenParserTest {
         cases.forEach { (screen, expected) ->
             val parsed = GameRoundScreenParser.parse("$screen PLACE YOUR BETS ROUND #12")
             assertEquals("Wrong game for $screen", expected, parsed?.game)
+            assertNotNull("Missing rules catalog entry for $screen", GameRulesVerificationEngine.findPack(expected))
             assertNull("No game-specific actual result is implemented for $screen", parsed?.resultCandidate)
         }
     }
