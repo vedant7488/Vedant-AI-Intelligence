@@ -11,6 +11,37 @@ class GameRoundScreenParserTest {
         assertEquals("ANDAR", result?.resultCandidate)
     }
 
+    @Test fun derivesAndarBaharWinnerFromExplicitOrderedCardFields() {
+        val result = GameRoundScreenParser.parse(
+            """
+                ANDAR BAHAR
+                JOKER: K OF HEARTS
+                FIRST DEALING SIDE: ANDAR
+                ANDAR CARDS: 2, K
+                BAHAR CARDS: A
+            """.trimIndent()
+        )
+        assertEquals("ANDAR", result?.resultCandidate)
+    }
+
+    @Test fun derivesBaharWinnerWhenItsFirstMatchingRankAppearsFirst() {
+        val result = GameRoundScreenParser.parse(
+            """
+                ANDAR BAHAR
+                JOKER: Q
+                FIRST DEALING SIDE: BAHAR
+                ANDAR CARDS: 2
+                BAHAR CARDS: A, Q
+            """.trimIndent()
+        )
+        assertEquals("BAHAR", result?.resultCandidate)
+    }
+
+    @Test fun doesNotDeriveWinnerFromUnlabelledOrIncompleteCardText() {
+        val result = GameRoundScreenParser.parse("ANDAR BAHAR\\nJOKER K ANDAR 2 K BAHAR A")
+        assertNull(result?.resultCandidate)
+    }
+
     @Test fun readsExplicitBaharSideWonAsActualResult() {
         val result = GameRoundScreenParser.parse("ANDAR BAHAR\nBAHAR SIDE WON")
         assertEquals("BAHAR", result?.resultCandidate)
