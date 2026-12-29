@@ -76,6 +76,7 @@ object GameRoundScreenParser {
             // never from a generic WINNER label or player/person name.
             // Accept only an explicitly labelled Andar/Bahar actual winner.
             "ANDAR BAHAR" -> explicitWinner(normalized, listOf("ANDAR", "BAHAR"), allowGenericWinner = false)
+                ?: AndarBaharScreenParser.parseExplicitRoundResult(normalized)
             "BACCARAT" -> explicitWinner(normalized, listOf("PLAYER", "BANKER", "TIE"))
             "DRAGON TIGER" -> explicitWinner(normalized, listOf("DRAGON", "TIGER", "TIE"))
             "TEEN PATTI" -> explicitWinner(normalized, listOf("PLAYER", "DEALER"))
