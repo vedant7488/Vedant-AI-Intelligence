@@ -44,7 +44,7 @@ object GameRoundScreenParser {
         GameRule("KENO", Regex("""\bKENO\b""", RegexOption.IGNORE_CASE)),
         GameRule("BINGO", Regex("""\bBINGO\b""", RegexOption.IGNORE_CASE)),
         GameRule("CRASH GAME", Regex("""\b(?:AVIATOR|CRASH GAME|CRASH)\b(?=[\s\S]{0,120}\b(?:MULTIPLIER|ROUND|BET|CASH OUT|CASHOUT|LIVE)\b)|\bAVIATOR\b""", RegexOption.IGNORE_CASE)),
-        GameRule("SLOTS", Regex("""\b(?:SLOT GAME|SLOTS)\b""", RegexOption.IGNORE_CASE))
+        GameRule("SLOTS", Regex("""\b(?:SLOT GAME|SLOTS)\b""", RegexOption.IGNORE_CASE)),
         GameRule("VIDEO POKER", Regex("""\b(?:VIDEO POKER|JACKS OR BETTER|DEUCES WILD)\b""", RegexOption.IGNORE_CASE)),
         GameRule("POKER", Regex("""\b(?:TEXAS HOLD.?EM|OMAHA POKER|7 CARD STUD|POKER TABLE)\b""", RegexOption.IGNORE_CASE)),
         GameRule("CARIBBEAN STUD", Regex("""\bCARIBBEAN STUD\b""", RegexOption.IGNORE_CASE)),
