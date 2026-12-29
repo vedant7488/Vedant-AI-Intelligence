@@ -46,7 +46,7 @@ object GameRoundScreenParser {
         GameRule("CRASH GAME", Regex("""\b(?:AVIATOR|CRASH GAME|CRASH)\b(?=[\s\S]{0,120}\b(?:MULTIPLIER|ROUND|BET|CASH OUT|CASHOUT|LIVE)\b)|\bAVIATOR\b""", RegexOption.IGNORE_CASE)),
         GameRule("SLOTS", Regex("""\b(?:SLOT GAME|SLOTS)\b""", RegexOption.IGNORE_CASE)),
         GameRule("VIDEO POKER", Regex("""\b(?:VIDEO POKER|JACKS OR BETTER|DEUCES WILD)\b""", RegexOption.IGNORE_CASE)),
-        GameRule("POKER", Regex("""\b(?:TEXAS HOLD.?EM|OMAHA POKER|7 CARD STUD|POKER TABLE)\b""", RegexOption.IGNORE_CASE)),
+        GameRule("POKER", Regex("""\b(?!(?:ULTIMATE\s+))(?:(?:TEXAS HOLD.?EM)|(?:OMAHA POKER)|(?:7 CARD STUD)|(?:POKER TABLE))\b""", RegexOption.IGNORE_CASE)),
         GameRule("CARIBBEAN STUD", Regex("""\bCARIBBEAN STUD\b""", RegexOption.IGNORE_CASE)),
         GameRule("CASINO HOLD EM", Regex("""\bCASINO HOLD[’\x27]?\s*EM\b""", RegexOption.IGNORE_CASE)),
         GameRule("THREE CARD POKER", Regex("""\b(?:THREE CARD POKER|3 CARD POKER)\b""", RegexOption.IGNORE_CASE)),
