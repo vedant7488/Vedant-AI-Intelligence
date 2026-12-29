@@ -2197,6 +2197,8 @@ Add new decisions, test results, dates and next steps below. This journal is sto
             .setView(panel)
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Analyze") { _, _ ->
+                // Share the parsed input with the report formatter below.
+                var observations = emptyList<UniversalGameAnalysisEngine.Observation>()
                 val result = runCatching {
                     val oddsMap = odds.text.toString().split(Regex("[;,\n]+"))
                         .filter { it.isNotBlank() }
@@ -2208,7 +2210,7 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                             require(label.isNotEmpty() && value > 1.0 && value.isFinite()) { "Odds value check karein." }
                             label to value
                         }
-                    val observations = history.text.toString()
+                    observations = history.text.toString()
                         .split(Regex("[;,\n]+"))
                         .map { it.trim().uppercase() }
                         .filter { it.isNotBlank() }
