@@ -17,7 +17,7 @@ object PredictionResultTracker {
         val settledAt: Long = 0L
     ) {
         val isSettled: Boolean get() = actual.isNotBlank()
-        val isCorrect: Boolean get() = isSettled && forecast.equals(actual, ignoreCase = true)
+        val isCorrect: Boolean get() = isSettled && comparableOutcome(category, forecast) == comparableOutcome(category, actual)
     }
 
     data class Summary(val total: Int, val settled: Int, val correct: Int, val accuracyPercent: Double?)
@@ -52,6 +52,31 @@ object PredictionResultTracker {
             }
             .sortedBy { it.category.lowercase(java.util.Locale.ROOT) }
 
+    private fun isAndarBahar(category: String): Boolean =
+        category.trim().replace(Regex("[ _-]"), "").equals("ANDARBAHAR", ignoreCase = true)
+
+    /** Canonicalize this game's two valid outcomes; never let unrelated labels settle it. */
+    private fun comparableOutcome(category: String, value: String): String =
+        if (!isAndarBahar(category)) value.trim().uppercase(java.util.Locale.ROOT)
+        else when (value.trim().uppercase(java.util.Locale.ROOT)) {
+            "A", "ANDAR" -> "ANDAR"
+            "B", "BAHAR" -> "BAHAR"
+            else -> "INVALID"
+        }
+
+    private fun validatedOutcome(category: String, value: String, message: String): String {
+        val trimmed = value.trim()
+        require(trimmed.isNotBlank()) { message }
+        if (isAndarBahar(category)) {
+            return when (trimmed.uppercase(java.util.Locale.ROOT)) {
+                "A", "ANDAR" -> "ANDAR"
+                "B", "BAHAR" -> "BAHAR"
+                else -> throw IllegalArgumentException("Andar-Bahar result sirf ANDAR ya BAHAR ho sakta hai.")
+            }
+        }
+        return trimmed
+    }
+
     private fun enc(value: String): String =
         URLEncoder.encode(value, "UTF-8")
 
@@ -73,8 +98,9 @@ object PredictionResultTracker {
     fun add(entries: List<Entry>, category: String, forecast: String, now: Long): List<Entry> {
         require(category.isNotBlank() && forecast.isNotBlank()) { "Game category aur forecast dono required hain." }
         require(category.length <= 80 && forecast.length <= 120) { "Input bahut lamba hai." }
+        val safeForecast = validatedOutcome(category, forecast, "Forecast required hai.")
         val nextId = maxOf(now, (entries.maxOfOrNull { it.id } ?: 0L) + 1L)
-        return (entries + Entry(nextId, category.trim(), forecast.trim(), createdAt = now)).takeLast(500)
+        return (entries + Entry(nextId, category.trim(), safeForecast, createdAt = now)).takeLast(500)
     }
 
     fun settleById(entries: List<Entry>, id: Long, actual: String, now: Long): List<Entry> {
@@ -82,8 +108,9 @@ object PredictionResultTracker {
         require(actual.length <= 120) { "Result bahut lamba hai." }
         val index = entries.indexOfFirst { it.id == id && !it.isSettled }
         require(index >= 0) { "Selected forecast pending nahi hai. List refresh karke dobara try karein." }
+        val safeActual = validatedOutcome(entries[index].category, actual, "Actual result enter karein.")
         return entries.toMutableList().also {
-            it[index] = it[index].copy(actual = actual.trim(), settledAt = now)
+            it[index] = it[index].copy(actual = safeActual, settledAt = now)
         }
     }
 
