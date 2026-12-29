@@ -41,7 +41,7 @@ object AndarBaharSequenceEngine {
         val andar = compact.count { it == 'A' }
         val bahar = compact.length - andar
         val latest = compact.last()
-        val streak = compact.reversed().takeWhile { it == latest }.size
+        val streak = compact.reversed().takeWhile { it == latest }.length
 
         var fromLatest = 0
         var nextAndar = 0
