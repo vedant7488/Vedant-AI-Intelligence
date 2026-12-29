@@ -11,8 +11,8 @@ android {
         applicationId = "com.vedant7488.vedantaiintelligence"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.0.859"
+        versionCode = 5
+        versionName = "1.0.860"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
