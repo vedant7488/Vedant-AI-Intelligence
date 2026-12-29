@@ -45,26 +45,36 @@ object AndarBaharWalkForwardEvaluator {
         var observedTotal = 0.0
         var rounds = 0
 
-        for (targetIndex in minimumTrainingResults until sequence.length) {
-            // Strictly use the prefix: targetIndex is not included in training.
-            val training = sequence.substring(0, targetIndex)
-            val latest = training.last()
-            var outgoing = 0
-            var nextAndar = 0
-            for (i in 0 until training.lastIndex) {
-                if (training[i] == latest) {
-                    outgoing++
-                    if (training[i + 1] == 'A') nextAndar++
-                }
+        // Maintain prefix counts incrementally: O(n) total work, not O(n^2).
+        var andarCount = 0
+        for (i in 0 until minimumTrainingResults) {
+            if (sequence[i] == 'A') andarCount++
+        }
+        var outgoingFromA = 0
+        var nextAndarFromA = 0
+        var outgoingFromB = 0
+        var nextAndarFromB = 0
+        for (i in 0 until minimumTrainingResults - 1) {
+            if (sequence[i] == 'A') {
+                outgoingFromA++
+                if (sequence[i + 1] == 'A') nextAndarFromA++
+            } else {
+                outgoingFromB++
+                if (sequence[i + 1] == 'A') nextAndarFromB++
             }
+        }
 
+        for (targetIndex in minimumTrainingResults until sequence.length) {
+            // Every value below is derived only from sequence[0 until targetIndex].
+            val latest = sequence[targetIndex - 1]
+            val outgoing = if (latest == 'A') outgoingFromA else outgoingFromB
+            val nextAndar = if (latest == 'A') nextAndarFromA else nextAndarFromB
             val modelProbability = if (outgoing == 0) {
                 0.5
             } else {
                 (nextAndar + 1.0) / (outgoing + 2.0)
             }
-            val andarCount = training.count { it == 'A' }
-            val baselineProbability = (andarCount + 1.0) / (training.length + 2.0)
+            val baselineProbability = (andarCount + 1.0) / (targetIndex + 2.0)
             val actual = if (sequence[targetIndex] == 'A') 1.0 else 0.0
 
             modelSquaredError += (modelProbability - actual) * (modelProbability - actual)
@@ -72,6 +82,16 @@ object AndarBaharWalkForwardEvaluator {
             predictedTotal += modelProbability
             observedTotal += actual
             rounds++
+
+            // Add the newly observed transition only after scoring this round.
+            if (sequence[targetIndex] == 'A') andarCount++
+            if (latest == 'A') {
+                outgoingFromA++
+                if (sequence[targetIndex] == 'A') nextAndarFromA++
+            } else {
+                outgoingFromB++
+                if (sequence[targetIndex] == 'A') nextAndarFromB++
+            }
         }
 
         val modelBrier = modelSquaredError / rounds
