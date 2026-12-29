@@ -8,11 +8,11 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.vedant7488.vedantaiintelligence.test"
+        applicationId = "com.vedant7488.vedantaiintelligence.test76"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.0.861-test"
+        versionCode = 7
+        versionName = "1.0.862-test76"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
