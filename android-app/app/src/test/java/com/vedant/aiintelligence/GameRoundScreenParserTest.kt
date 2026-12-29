@@ -24,4 +24,30 @@ class GameRoundScreenParserTest {
         val result = GameRoundScreenParser.parse("ANDAR BAHAR\nWINNER: ANDAR\nRESULT: BAHAR")
         assertNull(result?.resultCandidate)
     }
+
+    @Test fun recognizesAdditionalCasinoGameFamiliesWithoutGuessingResults() {
+        val cases = listOf(
+            "VIDEO POKER" to "VIDEO POKER",
+            "TEXAS HOLD'EM" to "POKER",
+            "CARIBBEAN STUD" to "CARIBBEAN STUD",
+            "CASINO HOLD EM" to "CASINO HOLD EM",
+            "THREE CARD POKER" to "THREE CARD POKER",
+            "ULTIMATE TEXAS HOLD EM" to "ULTIMATE TEXAS HOLD EM",
+            "PAI GOW" to "PAI GOW",
+            "SIC BO" to "SIC BO",
+            "HIGH LOW DICE" to "DICE",
+            "PLINKO" to "PLINKO",
+            "CRAZY TIME" to "LIVE GAME SHOW"
+        )
+        cases.forEach { (screen, expected) ->
+            val parsed = GameRoundScreenParser.parse("$screen PLACE YOUR BETS ROUND #12")
+            assertEquals("Wrong game for $screen", expected, parsed?.game)
+            assertNull("No game-specific actual result is implemented for $screen", parsed?.resultCandidate)
+        }
+    }
+
+    @Test fun gameLobbyWithTwoCasinoGamesRemainsAmbiguous() {
+        assertNull(GameRoundScreenParser.parse("BACCARAT PAI GOW PLACE YOUR BETS"))
+    }
+
 }
