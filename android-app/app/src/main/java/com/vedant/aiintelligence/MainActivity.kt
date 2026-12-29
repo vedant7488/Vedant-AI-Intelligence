@@ -2334,10 +2334,9 @@ Add new decisions, test results, dates and next steps below. This journal is sto
         // Route live OCR through the shared identification/rules/prediction coordinator.
         // No candidate model is connected yet, so this path correctly remains WAIT.
         val ownerVerifiedOutcomes = if (game.equals("ANDAR BAHAR", ignoreCase = true)) {
-            prefs.getString("andar_bahar_history", "").orEmpty()
-                .split(Regex("[,;\\s]+"))
-                .map { it.trim().uppercase(java.util.Locale.ROOT) }
-                .filter { it == "ANDAR" || it == "BAHAR" }
+            AndarBaharScreenParser.parseOwnerVerifiedHistory(
+                prefs.getString("andar_bahar_history", "").orEmpty()
+            ) ?: emptyList()
         } else emptyList()
 
         val coordinatorReport = GameAnalysisPredictionEngine.analyze(
