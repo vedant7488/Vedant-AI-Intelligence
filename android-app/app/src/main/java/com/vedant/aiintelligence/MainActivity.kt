@@ -107,6 +107,12 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Protect Vedant AI's own UI from screenshots, screen recording and recents previews.
+        // This is scoped to this Activity window; it does not block MediaProjection of other apps (e.g. Chrome).
+        window.setFlags(
+            android.view.WindowManager.LayoutParams.FLAG_SECURE,
+            android.view.WindowManager.LayoutParams.FLAG_SECURE
+        )
         try {
             prefs = SecurePrefs.open(this)
         } catch (error: Exception) {
