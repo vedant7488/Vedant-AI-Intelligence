@@ -59,7 +59,14 @@ object GameRoundScreenParser {
             // Andar Bahar winner must come from the first Joker-rank card dealt to either side,
             // never from a generic WINNER label or player/person name.
             // Accept only an explicitly labelled Andar/Bahar actual winner.
-            "ANDAR BAHAR" -> explicitWinner(normalized, listOf("ANDAR", "BAHAR"), allowGenericWinner = false)
+            "ANDAR BAHAR" -> {
+                // A generic WINNER label is not authoritative for Andar/Bahar:
+                // OCR may attach it to a player/person panel. Reject this screen
+                // as an actual result rather than interpreting the side name.
+                val genericWinnerLabel = Regex("""\\bWINNER\\s*[:\\-]""").containsMatchIn(normalized)
+                if (genericWinnerLabel) null
+                else explicitWinner(normalized, listOf("ANDAR", "BAHAR"), allowGenericWinner = false)
+            }
             "BACCARAT" -> explicitWinner(normalized, listOf("PLAYER", "BANKER", "TIE"))
             "DRAGON TIGER" -> explicitWinner(normalized, listOf("DRAGON", "TIGER", "TIE"))
             "TEEN PATTI" -> explicitWinner(normalized, listOf("PLAYER", "DEALER"))
