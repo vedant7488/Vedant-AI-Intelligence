@@ -63,7 +63,7 @@ object GameRoundScreenParser {
                 // A generic WINNER label is not authoritative for Andar/Bahar:
                 // OCR may attach it to a player/person panel. Reject this screen
                 // as an actual result rather than interpreting the side name.
-                val genericWinnerLabel = Regex("""\\bWINNER\\s*[:\\-]""").containsMatchIn(normalized)
+                val genericWinnerLabel = Regex("""\bWINNER\s*[:\-]""").containsMatchIn(normalized)
                 if (genericWinnerLabel) null
                 else explicitWinner(normalized, listOf("ANDAR", "BAHAR"), allowGenericWinner = false)
             }
