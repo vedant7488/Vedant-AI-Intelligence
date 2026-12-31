@@ -2,7 +2,7 @@ name: Vedant AI Intelligence Android validation
 
 on:
   push:
-    branches: [main, feature/andar-bahar-sequence-engine-20261229]
+    branches: [main, feature/andar-bahar-sequence-engine-20261229, feature/multigame-screen-recognition-20261230]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-validation.yml'
