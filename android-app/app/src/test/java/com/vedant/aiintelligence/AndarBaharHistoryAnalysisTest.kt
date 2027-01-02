@@ -35,6 +35,13 @@ class AndarBaharHistoryAnalysisTest {
     }
 
     @Test
+    fun strictOwnerHistoryParserRejectsWholeSequenceWhenAnyTokenIsUnknown() {
+        assertEquals(listOf("ANDAR", "BAHAR"), AndarBaharHistoryAnalysis.parseOwnerVerifiedHistory("ANDAR, BAHAR"))
+        assertNull(AndarBaharHistoryAnalysis.parseOwnerVerifiedHistory("ANDAR, PLAYER, BAHAR"))
+        assertNull(AndarBaharHistoryAnalysis.parseOwnerVerifiedHistory(""))
+    }
+
+    @Test
     fun rejectsUnknownOutcomeInsteadOfGuessing() {
         assertTrue(AndarBaharHistoryAnalysis.analyze(listOf("ANDAR", "PLAYER")).isFailure)
     }
