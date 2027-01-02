@@ -17,9 +17,9 @@ class AndarBaharHistoryAnalysisTest {
     }
 
     @Test
-    fun includesRetrospectiveEvaluationWhenAtLeastThreeResultsExist() {
+    fun includesRetrospectiveEvaluationOnlyAfterTenTrainingResults() {
         val report = AndarBaharHistoryAnalysis.analyze(
-            listOf("A", "B", "A", "B", "A", "B")
+            listOf("A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B")
         ).getOrThrow()
 
         assertNotNull(report.walkForwardEvaluation)
@@ -27,8 +27,8 @@ class AndarBaharHistoryAnalysisTest {
     }
 
     @Test
-    fun twoResultsDoNotClaimWalkForwardValidation() {
-        val report = AndarBaharHistoryAnalysis.analyze(listOf("ANDAR", "BAHAR")).getOrThrow()
+    fun shortHistoryDoesNotClaimWalkForwardEvaluation() {
+        val report = AndarBaharHistoryAnalysis.analyze(listOf("A", "B", "A", "B", "A", "B")).getOrThrow()
 
         assertNull(report.walkForwardEvaluation)
         assertFalse(report.sequenceAnalysis.forecastValidated)
