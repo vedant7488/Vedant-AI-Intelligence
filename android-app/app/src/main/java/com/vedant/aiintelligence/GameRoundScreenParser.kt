@@ -101,7 +101,10 @@ object GameRoundScreenParser {
         fun cards(label: String): List<String>? {
             val value = field(Regex("""(?im)^\s*${label}\s+CARDS\s*[:=-]\s*(.+?)\s*$""")) ?: return null
             val tokens = value.split(Regex("""[,;|]""")).map { it.trim() }
-            if (tokens.isEmpty() || tokens.any { normalizeRank(it) == null }) return null
+            if (tokens.isEmpty() || tokens.any {
+                !Regex("""^\\s*(?:10|[2-9]|ACE|A|JACK|J|QUEEN|Q|KING|K)(?:\\b|\\s|$)""")
+                    .containsMatchIn(it.uppercase(java.util.Locale.ROOT))
+            }) return null
             return tokens
         }
         val andar = cards("ANDAR") ?: return null
