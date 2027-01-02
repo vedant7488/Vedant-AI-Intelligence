@@ -22,7 +22,7 @@ object GamePredictionLifecycleEngine {
     ): Cycle {
         val analysis = GameAnalysisPredictionEngine.analyze(request)
         val snapshot = GameRoundScreenParser.parse(request.screenText)
-        val roundNumber = Regex("""\\bROUND\\s*#?\\s*(\\d+)\\b""", RegexOption.IGNORE_CASE)
+        val roundNumber = Regex("""\bROUND\s*#?\s*(\d+)\b""", RegexOption.IGNORE_CASE)
             .find(request.screenText)?.groupValues?.getOrNull(1)
         val roundKey = if (snapshot?.nextRoundDetected == true && roundNumber != null) {
             "${snapshot.game}:$roundNumber"
