@@ -2332,7 +2332,7 @@ Add new decisions, test results, dates and next steps below. This journal is sto
 
         val verifiedGameId = ruleGate?.gameId.orEmpty()
         // Route live OCR through the shared identification/rules/prediction coordinator.
-        // No candidate model is connected yet, so this path correctly remains WAIT.
+        // Owner-entered chronological history is validated out of sample; only a defensible signal can produce PICK READY.
         val ownerVerifiedOutcomes = if (game.equals("ANDAR BAHAR", ignoreCase = true)) {
             prefs.getString("andar_bahar_history", "").orEmpty()
                 .split(Regex("[,;\\s]+"))
