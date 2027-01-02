@@ -24,13 +24,13 @@ object GamePredictionLifecycleEngine {
         val snapshot = GameRoundScreenParser.parse(request.screenText)
         val roundNumber = Regex("""\bROUND\s*#?\s*(\d+)\b""", RegexOption.IGNORE_CASE)
             .find(request.screenText)?.groupValues?.getOrNull(1)
-        val roundKey = if (snapshot?.nextRoundDetected == true && roundNumber != null) {
+        val roundKey = if (snapshot != null && snapshot.nextRoundDetected && roundNumber != null) {
             "${snapshot.game}:${request.provider.orEmpty().trim()}:${request.exactVariant.orEmpty().trim()}:$roundNumber"
         } else null
 
         val candidate = analysis.prediction.outcome
             ?.takeIf { analysis.prediction.status == "PICK READY" }
-        if (candidate == null || roundKey == null) {
+        if (candidate == null || roundKey == null || snapshot == null) {
             return Cycle(analysis, snapshot?.resultCandidate, existingForecasts, null, false, roundKey)
         }
 
