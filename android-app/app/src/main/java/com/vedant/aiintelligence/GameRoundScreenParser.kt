@@ -66,6 +66,7 @@ object GameRoundScreenParser {
                 val genericWinnerLabel = Regex("""\bWINNER\s*[:\-]""").containsMatchIn(normalized)
                 if (genericWinnerLabel) null
                 else explicitWinner(normalized, listOf("ANDAR", "BAHAR"), allowGenericWinner = false)
+                    ?: explicitAndarBaharResult(normalized)
             }
             "BACCARAT" -> explicitWinner(normalized, listOf("PLAYER", "BANKER", "TIE"))
             "DRAGON TIGER" -> explicitWinner(normalized, listOf("DRAGON", "TIGER", "TIE"))
@@ -80,6 +81,33 @@ object GameRoundScreenParser {
             """\b(PLACE YOUR BETS|BETTING OPEN|NEW ROUND|NEXT ROUND|ROUND\s*#?\s*\d+|BETS OPEN|IN PLAY|LIVE NOW)\b"""
         ).find(normalized)?.value
         return Snapshot(game, result, roundEvidence != null, roundEvidence)
+    }
+
+    /**
+     * Derive an Andar/Bahar round result only from four explicitly labelled,
+     * ordered OCR fields. This is a deterministic rules calculation, not a
+     * forecast. Missing or malformed deal data remains unresolved.
+     */
+    private fun explicitAndarBaharResult(text: String): String? {
+        fun field(pattern: Regex): String? =
+            pattern.find(text)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
+
+        val joker = field(Regex(
+            """(?im)^\s*JOKER(?:\s+CARD)?\s*[:=-]\s*(10|[2-9]|ACE|A|JACK|J|QUEEN|Q|KING|K)(?:\s+OF\s+(?:HEARTS?|DIAMONDS?|CLUBS?|SPADES?))?\s*$"""
+        )) ?: return null
+        val firstSide = field(Regex(
+            """(?im)^\s*(?:FIRST\s+(?:DEAL(?:ING)?\s+)?SIDE|DEALING\s+FIRST)\s*[:=-]\s*(ANDAR|BAHAR)\s*$"""
+        )) ?: return null
+        fun cards(label: String): List<String>? {
+            val value = field(Regex("""(?im)^\s*\${label}\s+CARDS\s*[:=-]\s*(.+?)\s*$""")) ?: return null
+            val tokens = value.split(Regex("""[,;|]""")).map { it.trim() }
+            if (tokens.isEmpty() || tokens.any { normalizeRank(it) == null }) return null
+            return tokens
+        }
+        val andar = cards("ANDAR") ?: return null
+        val bahar = cards("BAHAR") ?: return null
+        return AndarBaharScreenParser.evaluateRound(joker, andar, bahar, firstSide)
+            .getOrNull()?.winnerSide
     }
 
     private fun explicitWinner(
