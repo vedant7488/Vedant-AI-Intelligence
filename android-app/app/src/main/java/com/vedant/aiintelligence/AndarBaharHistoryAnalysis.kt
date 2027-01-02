@@ -24,11 +24,8 @@ object AndarBaharHistoryAnalysis {
             }
         }
         val analysis = AndarBaharSequenceEngine.analyze(sequence).getOrThrow()
-        val evaluation = if (sequence.length >= 3) {
-            AndarBaharWalkForwardEvaluator.evaluate(
-                sequence,
-                minimumTrainingResults = minOf(10, sequence.length - 1)
-            ).getOrThrow()
+        val evaluation = if (sequence.length > 10) {
+            AndarBaharWalkForwardEvaluator.evaluate(sequence, minimumTrainingResults = 10).getOrThrow()
         } else null
         Report(sequence, analysis, evaluation)
     }
