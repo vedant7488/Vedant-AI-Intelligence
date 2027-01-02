@@ -1,5 +1,11 @@
 name: Vedant AI Intelligence Android validation
 
+# Serialize builds so two cache-miss runs cannot generate different debug
+# keystores concurrently and publish APKs with incompatible signatures.
+concurrency:
+  group: vedant-android-validation-signing
+  cancel-in-progress: false
+
 on:
   push:
     branches: [main, feature/game-analysis-prediction-integration]
