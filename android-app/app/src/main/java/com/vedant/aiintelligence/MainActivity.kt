@@ -2414,8 +2414,9 @@ Add new decisions, test results, dates and next steps below. This journal is sto
             if (resultDisplay.outcome != null) {
                 append("NEXT GAME: ").append(resultDisplay.outcome).append("\n")
             }
-            append(resultDisplay.detail)
-        }.take(460)
+            append(resultDisplay.detail).append("\n")
+            append("VALIDATION: ").append(coordinatorReport.message)
+        }.take(700)
 
         target.text = buildString {
             append("LIVE SCREEN → HISTORY / ANALYSIS / PREDICTION / RESULT • LOCAL\n")
@@ -2460,6 +2461,7 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                 append("NEXT GAME PICK: ").append(resultDisplay.outcome).append("\n")
             }
             append(resultDisplay.detail).append("\n")
+            append("VALIDATION / WAIT REASON: ").append(coordinatorReport.message).append("\n")
             append("ACTUAL RESULT: Only owner-confirmed results count toward accuracy. Check Result Tracker.")
         }
     }
