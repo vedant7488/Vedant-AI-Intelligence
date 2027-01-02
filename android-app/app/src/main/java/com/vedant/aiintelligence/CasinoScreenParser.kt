@@ -18,6 +18,9 @@ object CasinoScreenParser {
         KENO("Keno", Regex("\\bKENO\\b", RegexOption.IGNORE_CASE)),
         BINGO("Bingo", Regex("\\bBINGO\\b", RegexOption.IGNORE_CASE)),
         PAI_GOW("Pai Gow", Regex("\\bPAI\\s*GOW\\b", RegexOption.IGNORE_CASE)),
+        LOTTERY("Lottery / number draw", Regex("\\b(LOTTERY|LOTTO|POWERBALL|MEGA\\s+MILLIONS|PICK\\s*[34]|DAILY\\s+DRAW|NUMBER\\s+DRAW)\\b", RegexOption.IGNORE_CASE)),
+        LIVE_CASINO("Live casino", Regex("\\b(LIVE\\s+CASINO|LIVE\\s+DEALER|LIVE\\s+TABLE\\s+GAMES?)\\b", RegexOption.IGNORE_CASE)),
+        LIVE_GAME_SHOW("Live game show", Regex("\\b(CRAZY\\s+TIME|MONOPOLY\\s+LIVE|DEAL\\s+OR\\s+NO\\s+DEAL|DREAM\\s+CATCHER|MEGA\\s+BALL|WHEEL\\s+OF\\s+FORTUNE)\\b", RegexOption.IGNORE_CASE)),
         ANDAR_BAHAR("Andar Bahar", Regex("\\bANDAR\\s*[-/]?\\s*BAHAR\\b", RegexOption.IGNORE_CASE))
     }
 
