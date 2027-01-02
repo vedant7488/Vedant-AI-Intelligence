@@ -99,7 +99,7 @@ object GameRoundScreenParser {
             """(?im)^\s*(?:FIRST\s+(?:DEAL(?:ING)?\s+)?SIDE|DEALING\s+FIRST)\s*[:=-]\s*(ANDAR|BAHAR)\s*$"""
         )) ?: return null
         fun cards(label: String): List<String>? {
-            val value = field(Regex("""(?im)^\s*\${label}\s+CARDS\s*[:=-]\s*(.+?)\s*$""")) ?: return null
+            val value = field(Regex("""(?im)^\s*${label}\s+CARDS\s*[:=-]\s*(.+?)\s*$""")) ?: return null
             val tokens = value.split(Regex("""[,;|]""")).map { it.trim() }
             if (tokens.isEmpty() || tokens.any { normalizeRank(it) == null }) return null
             return tokens
