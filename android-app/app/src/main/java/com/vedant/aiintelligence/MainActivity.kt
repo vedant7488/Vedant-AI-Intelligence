@@ -2409,6 +2409,8 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                 append("RULE GATE: ").append(ruleGate.state).append("\n")
                 append(ruleGate.message).append("\n")
             }
+            append("ROUND RESULT (OCR / RULE-CALCULATED, VERIFY): ")
+                .append(snapshot?.resultCandidate ?: "NOT CONFIRMED").append("\n")
             append("NEXT GAME PICK")
                 .append(": ").append(resultDisplay.status).append("\n")
             if (resultDisplay.outcome != null) {
@@ -2456,7 +2458,9 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                     append("\nANALYSIS: Waiting for at least 2 clearly labelled history outcomes for this exact game.\n")
                 }
             }
-            append("\n").append(resultDisplay.headline).append(": ").append(resultDisplay.status).append("\n")
+            append("\nROUND RESULT (OCR / RULE-CALCULATED, NOT OWNER-VERIFIED): ")
+                .append(snapshot?.resultCandidate ?: "NOT CONFIRMED").append("\n")
+            append(resultDisplay.headline).append(": ").append(resultDisplay.status).append("\n")
             if (resultDisplay.outcome != null) {
                 append("NEXT GAME PICK: ").append(resultDisplay.outcome).append("\n")
             }
