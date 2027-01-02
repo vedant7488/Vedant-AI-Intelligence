@@ -25,7 +25,7 @@ object GamePredictionLifecycleEngine {
         val roundNumber = Regex("""\bROUND\s*#?\s*(\d+)\b""", RegexOption.IGNORE_CASE)
             .find(request.screenText)?.groupValues?.getOrNull(1)
         val roundKey = if (snapshot?.nextRoundDetected == true && roundNumber != null) {
-            "${snapshot.game}:$roundNumber"
+            "${snapshot.game}:${request.provider.orEmpty().trim()}:${request.exactVariant.orEmpty().trim()}:$roundNumber"
         } else null
 
         val candidate = analysis.prediction.outcome
