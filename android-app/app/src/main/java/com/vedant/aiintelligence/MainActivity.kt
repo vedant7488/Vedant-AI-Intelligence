@@ -1869,7 +1869,7 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                     .setPositiveButton("I VERIFIED — SAVE") { _, _ ->
                         val result = runCatching {
                             val latest = PredictionLearningEngine.decodeForecasts(prefs.getString(key, "").orEmpty())
-                            val updated = PredictionLearningEngine.settle(
+                            val updated = GamePredictionLifecycleEngine.confirmActualResult(
                                 latest, chosen.id, actual.text.toString(), true,
                                 reason.text.toString(), System.currentTimeMillis()
                             )
