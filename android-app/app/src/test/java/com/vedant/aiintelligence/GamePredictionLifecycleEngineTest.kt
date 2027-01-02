@@ -27,7 +27,7 @@ class GamePredictionLifecycleEngineTest {
         val first = GamePredictionLifecycleEngine.analyzeAndRecord(request(), emptyList(), 100L)
         assertEquals("PICK READY", first.analysis.prediction.status)
         assertEquals("ANDAR", first.forecasts.single().forecast)
-        assertEquals("ANDAR BAHAR:42", first.roundKey)
+        assertEquals("ANDAR BAHAR:Test Provider:Standard Andar Bahar:42", first.roundKey)
         assertNotNull(first.savedForecastId)
 
         val repeated = GamePredictionLifecycleEngine.analyzeAndRecord(request(), first.forecasts, 200L)
