@@ -2334,10 +2334,9 @@ Add new decisions, test results, dates and next steps below. This journal is sto
         // Route live OCR through the shared identification/rules/prediction coordinator.
         // Owner-entered chronological history is validated out of sample; only a defensible signal can produce PICK READY.
         val ownerVerifiedOutcomes = if (game.equals("ANDAR BAHAR", ignoreCase = true)) {
-            prefs.getString("andar_bahar_history", "").orEmpty()
-                .split(Regex("[,;\\s]+"))
-                .map { it.trim().uppercase(java.util.Locale.ROOT) }
-                .filter { it == "ANDAR" || it == "BAHAR" }
+            AndarBaharHistoryAnalysis.parseOwnerVerifiedHistory(
+                prefs.getString("andar_bahar_history", "").orEmpty()
+            ).orEmpty()
         } else emptyList()
 
         val liveRequest = GameAnalysisPredictionEngine.Request(
@@ -2371,6 +2370,17 @@ Add new decisions, test results, dates and next steps below. This journal is sto
         }
         val coordinatorReport = liveCycle.analysis
         val resultDisplay = coordinatorReport.prediction
+        val transitionHistorySummary = coordinatorReport.transitionHistoryEvaluation?.let { report ->
+            val evaluation = report.walkForwardEvaluation
+            if (evaluation == null) {
+                "HISTORY EVALUATION: Need more than 10 owner-verified results.\n"
+            } else {
+                "HISTORY WALK-FORWARD: ${evaluation.evaluatedRounds} tested rounds; " +
+                    "model Brier ${"%.4f".format(evaluation.modelBrierScore)} vs " +
+                    "baseline ${"%.4f".format(evaluation.baselineBrierScore)}; " +
+                    "beats baseline: ${evaluation.modelBeatsBaseline}; NOT a validated next-round pick.\n"
+            }
+        }.orEmpty()
 
         val historyKey = game?.let { "game_history_sequence_v1_${it.replace(' ', '_')}" }
         val historyRows = historyKey?.let { prefs.getString(it, "").orEmpty() }.orEmpty()
@@ -2428,7 +2438,8 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                 append("NEXT GAME: ").append(resultDisplay.outcome).append("\n")
             }
             append(resultDisplay.detail).append("\n")
-            append("VALIDATION: ").append(coordinatorReport.message)
+            append("VALIDATION: ").append(coordinatorReport.message).append("\n")
+            append(transitionHistorySummary)
         }.take(700)
 
         target.text = buildString {
@@ -2477,6 +2488,7 @@ Add new decisions, test results, dates and next steps below. This journal is sto
             }
             append(resultDisplay.detail).append("\n")
             append("VALIDATION / WAIT REASON: ").append(coordinatorReport.message).append("\n")
+            append(transitionHistorySummary)
             append("ACTUAL RESULT: Only owner-confirmed results count toward accuracy. Check Result Tracker.")
         }
     }
@@ -2641,27 +2653,35 @@ Add new decisions, test results, dates and next steps below. This journal is sto
             .setView(historyInput)
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Analyze") { _, _ ->
-                val records = historyInput.text.toString()
-                    .split(Regex("[,;\n]+"))
-                    .map { it.trim().uppercase() }
+                val rawHistory = historyInput.text.toString()
+                val outcomes = rawHistory
+                    .split(Regex("[,;\n|]+"))
+                    .map { it.trim().uppercase(java.util.Locale.ROOT) }
                     .filter { it.isNotBlank() }
-                    .map { GameOpportunityEngine.GameRecord(it) }
-                val analysis = if (records.any { it.outcome != "ANDAR" && it.outcome != "BAHAR" }) {
-                    Result.failure<GameOpportunityEngine.Report>(IllegalArgumentException("Only ANDAR and BAHAR results are accepted. Check the history and try again."))
-                } else GameOpportunityEngine.analyze(records)
+                val analysis = AndarBaharHistoryAnalysis.analyze(outcomes)
                 if (analysis.isSuccess) {
-                    prefs.edit().putString("andar_bahar_history", historyInput.text.toString()).apply()
+                    prefs.edit().putString("andar_bahar_history", rawHistory).apply()
                 }
                 val message = analysis.fold(
-                    onSuccess = { r ->
-                        "Verified sample size: ${r.sampleSize}\n" +
-                        "Historical outcomes:\n" +
-                        r.historicalFrequenciesPercent.entries.joinToString("\n") { "${it.key}: ${"%.1f".format(it.value)}% (${r.outcomeCounts[it.key]})" } +
-                        "\nCurrent streak: ${r.longestCurrentStreak}\n\n" +
-                        "NEXT-ROUND REFERENCE (historical baseline only):\n" +
-                        r.historicalFrequenciesPercent.entries.joinToString(" | ") { "${it.key}: ${"%.1f".format(it.value)}%" } +
-                        "\nDecision: NO RELIABLE NEXT-CARD PREDICTION — independent card outcomes cannot be inferred from streaks or past frequency.\n\n" +
-                        r.assessment + "\n" + r.limitations
+                    onSuccess = { report ->
+                        val sequence = report.sequenceAnalysis
+                        val walkForward = report.walkForwardEvaluation
+                        "Owner-entered history: ${sequence.sampleSize} results\n" +
+                        "ANDAR: ${sequence.andarCount} (${"%.1f".format(sequence.andarFrequencyPercent)}%)\n" +
+                        "BAHAR: ${sequence.baharCount} (${"%.1f".format(sequence.baharFrequencyPercent)}%)\n" +
+                        "Latest: ${if (sequence.latestSide == 'A') "ANDAR" else "BAHAR"} × ${sequence.latestStreak}\n\n" +
+                        "Transition estimate after latest side (descriptive only):\n" +
+                        "ANDAR: ${"%.1f".format(sequence.estimatedNextAndarPercent)}% | " +
+                        "BAHAR: ${"%.1f".format(sequence.estimatedNextBaharPercent)}%\n" +
+                        "Transitions in sample: ${sequence.transitionsFromLatest}\n\n" +
+                        (walkForward?.let {
+                            "Chronological walk-forward check: ${it.evaluatedRounds} rounds\n" +
+                            "Model Brier: ${"%.4f".format(it.modelBrierScore)}\n" +
+                            "Base-rate Brier: ${"%.4f".format(it.baselineBrierScore)}\n" +
+                            "Beats baseline: ${if (it.modelBeatsBaseline) "YES" else "NO"}\n" +
+                            "Calibration gap: ${"%.1f".format(it.calibrationGapPercentagePoints)} points\n\n"
+                        } ?: "Walk-forward check: more history required.\n\n") +
+                        "Decision: NO VALIDATED NEXT-ROUND PICK. Historical transitions and retrospective scores are not proof of a reliable future edge."
                     },
                     onFailure = { it.message ?: "History check karein." }
                 )

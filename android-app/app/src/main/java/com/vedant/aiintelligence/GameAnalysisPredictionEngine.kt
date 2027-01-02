@@ -30,7 +30,8 @@ object GameAnalysisPredictionEngine {
         val analysis: UniversalGameAnalysisEngine.Report?,
         val prediction: GamePredictionResultEngine.ResultDisplay,
         val validationLowerBoundPercent: Double?,
-        val message: String
+        val message: String,
+        val transitionHistoryEvaluation: AndarBaharHistoryAnalysis.Report? = null
     )
 
     fun analyze(request: Request): Report {
@@ -62,6 +63,10 @@ object GameAnalysisPredictionEngine {
         } else null
         val validTransitionHistory = request.transitionOutcomes.isNotEmpty() &&
             request.transitionOutcomes.all { normalizeAndarBaharOutcome(it) != null }
+        val transitionHistoryEvaluation = if (verification.mayStartAnalysis && request.ownerVerifiedHistory &&
+            validTransitionHistory && snapshot.game == "ANDAR BAHAR") {
+            AndarBaharHistoryAnalysis.analyze(request.transitionOutcomes).getOrNull()
+        } else null
         val transitionValidation = if (request.ownerVerifiedHistory && validTransitionHistory &&
             snapshot.game == "ANDAR BAHAR") {
             HistoricalTransitionValidationEngine.analyze(
@@ -94,7 +99,8 @@ object GameAnalysisPredictionEngine {
             analysis = historyReport,
             prediction = prediction,
             validationLowerBoundPercent = lowerBound,
-            message = reason
+            message = reason,
+            transitionHistoryEvaluation = transitionHistoryEvaluation
         )
     }
 
