@@ -2641,27 +2641,35 @@ Add new decisions, test results, dates and next steps below. This journal is sto
             .setView(historyInput)
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Analyze") { _, _ ->
-                val records = historyInput.text.toString()
-                    .split(Regex("[,;\n]+"))
-                    .map { it.trim().uppercase() }
+                val rawHistory = historyInput.text.toString()
+                val outcomes = rawHistory
+                    .split(Regex("[,;\\n|]+"))
+                    .map { it.trim().uppercase(java.util.Locale.ROOT) }
                     .filter { it.isNotBlank() }
-                    .map { GameOpportunityEngine.GameRecord(it) }
-                val analysis = if (records.any { it.outcome != "ANDAR" && it.outcome != "BAHAR" }) {
-                    Result.failure<GameOpportunityEngine.Report>(IllegalArgumentException("Only ANDAR and BAHAR results are accepted. Check the history and try again."))
-                } else GameOpportunityEngine.analyze(records)
+                val analysis = AndarBaharHistoryAnalysis.analyze(outcomes)
                 if (analysis.isSuccess) {
-                    prefs.edit().putString("andar_bahar_history", historyInput.text.toString()).apply()
+                    prefs.edit().putString("andar_bahar_history", rawHistory).apply()
                 }
                 val message = analysis.fold(
-                    onSuccess = { r ->
-                        "Verified sample size: ${r.sampleSize}\n" +
-                        "Historical outcomes:\n" +
-                        r.historicalFrequenciesPercent.entries.joinToString("\n") { "${it.key}: ${"%.1f".format(it.value)}% (${r.outcomeCounts[it.key]})" } +
-                        "\nCurrent streak: ${r.longestCurrentStreak}\n\n" +
-                        "NEXT-ROUND REFERENCE (historical baseline only):\n" +
-                        r.historicalFrequenciesPercent.entries.joinToString(" | ") { "${it.key}: ${"%.1f".format(it.value)}%" } +
-                        "\nDecision: NO RELIABLE NEXT-CARD PREDICTION — independent card outcomes cannot be inferred from streaks or past frequency.\n\n" +
-                        r.assessment + "\n" + r.limitations
+                    onSuccess = { report ->
+                        val sequence = report.sequenceAnalysis
+                        val walkForward = report.walkForwardEvaluation
+                        "Owner-entered history: ${sequence.sampleSize} results\\n" +
+                        "ANDAR: ${sequence.andarCount} (${"%.1f".format(sequence.andarFrequencyPercent)}%)\\n" +
+                        "BAHAR: ${sequence.baharCount} (${"%.1f".format(sequence.baharFrequencyPercent)}%)\\n" +
+                        "Latest: ${if (sequence.latestSide == 'A') "ANDAR" else "BAHAR"} × ${sequence.latestStreak}\\n\\n" +
+                        "Transition estimate after latest side (descriptive only):\\n" +
+                        "ANDAR: ${"%.1f".format(sequence.estimatedNextAndarPercent)}% | " +
+                        "BAHAR: ${"%.1f".format(sequence.estimatedNextBaharPercent)}%\\n" +
+                        "Transitions in sample: ${sequence.transitionsFromLatest}\\n\\n" +
+                        (walkForward?.let {
+                            "Chronological walk-forward check: ${it.evaluatedRounds} rounds\\n" +
+                            "Model Brier: ${"%.4f".format(it.modelBrierScore)}\\n" +
+                            "Base-rate Brier: ${"%.4f".format(it.baselineBrierScore)}\\n" +
+                            "Beats baseline: ${if (it.modelBeatsBaseline) "YES" else "NO"}\\n" +
+                            "Calibration gap: ${"%.1f".format(it.calibrationGapPercentagePoints)} points\\n\\n"
+                        } ?: "Walk-forward check: more history required.\\n\\n") +
+                        "Decision: NO VALIDATED NEXT-ROUND PICK. Historical transitions and retrospective scores are not proof of a reliable future edge."
                     },
                     onFailure = { it.message ?: "History check karein." }
                 )
