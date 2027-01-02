@@ -46,6 +46,9 @@ class GameAnalysisPredictionEngineTest {
         )
         assertEquals("PICK READY", report.prediction.status)
         assertNotNull(report.prediction.outcome)
+        assertNotNull(report.transitionHistoryEvaluation)
+        assertEquals(130, report.transitionHistoryEvaluation?.walkForwardEvaluation?.evaluatedRounds)
+        assertFalse(report.transitionHistoryEvaluation?.sequenceAnalysis?.forecastValidated ?: true)
     }
 
     @Test fun refusesTransitionCandidateWhenHistoryIsNotOwnerVerified() {
