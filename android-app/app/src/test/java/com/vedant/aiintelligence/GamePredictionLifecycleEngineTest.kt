@@ -62,4 +62,23 @@ class GamePredictionLifecycleEngineTest {
         assertEquals(1, PredictionLearningEngine.summary(verified).verifiedSettled)
         assertEquals(1, PredictionLearningEngine.summary(verified).correct)
     }
+    @Test fun ownerVerifiedChronologicalHistoryFeedsValidatedCandidateIntoLiveLedger() {
+        val chronologicalHistory = (0 until 111).map { index ->
+            if (index % 2 == 0) "ANDAR" else "BAHAR"
+        }
+        val liveRequest = request().copy(
+            candidateOutcome = null,
+            validationCases = 0,
+            validationCorrect = 0,
+            baselineAccuracyPercent = 0.0,
+            transitionOutcomes = chronologicalHistory
+        )
+
+        val cycle = GamePredictionLifecycleEngine.analyzeAndRecord(liveRequest, emptyList(), 500L)
+
+        assertEquals("PICK READY", cycle.analysis.prediction.status)
+        assertEquals("BAHAR", cycle.forecasts.single().forecast)
+        assertNotNull(cycle.savedForecastId)
+    }
+
 }
