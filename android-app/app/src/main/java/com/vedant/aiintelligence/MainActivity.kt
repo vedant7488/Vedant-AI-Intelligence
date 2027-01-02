@@ -2334,10 +2334,9 @@ Add new decisions, test results, dates and next steps below. This journal is sto
         // Route live OCR through the shared identification/rules/prediction coordinator.
         // Owner-entered chronological history is validated out of sample; only a defensible signal can produce PICK READY.
         val ownerVerifiedOutcomes = if (game.equals("ANDAR BAHAR", ignoreCase = true)) {
-            prefs.getString("andar_bahar_history", "").orEmpty()
-                .split(Regex("[,;\\s]+"))
-                .map { it.trim().uppercase(java.util.Locale.ROOT) }
-                .filter { it == "ANDAR" || it == "BAHAR" }
+            AndarBaharHistoryAnalysis.parseOwnerVerifiedHistory(
+                prefs.getString("andar_bahar_history", "").orEmpty()
+            ).orEmpty()
         } else emptyList()
 
         val liveRequest = GameAnalysisPredictionEngine.Request(
