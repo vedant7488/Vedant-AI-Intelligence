@@ -1,8 +1,14 @@
 name: Vedant AI Intelligence Android validation
 
+# Serialize builds so two cache-miss runs cannot generate different debug
+# keystores concurrently and publish APKs with incompatible signatures.
+concurrency:
+  group: vedant-android-validation-signing
+  cancel-in-progress: false
+
 on:
   push:
-    branches: [main]
+    branches: [main, feature/game-analysis-prediction-integration]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-validation.yml'
@@ -30,6 +36,27 @@ jobs:
         with:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
+      - name: Restore stable debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: vedant-debug-signing-key-v1
+
+      - name: Ensure stable debug signing key exists
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -38,6 +65,17 @@ jobs:
       - name: Run unit tests
         working-directory: android-app
         run: gradle testDebugUnitTest --stacktrace
+
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vedant-unit-test-reports
+          path: |
+            android-app/app/build/reports/tests/testDebugUnitTest/**
+            android-app/app/build/test-results/testDebugUnitTest/**
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Build debug APK
         working-directory: android-app

@@ -1918,13 +1918,13 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                 val resultTime = if (entry.isSettled && entry.settledAt > 0L) {
                     java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.settledAt))
                 } else "Awaiting result"
-                "${entry.category} • $state\nForecast: ${entry.forecast}\nActual: ${entry.actual.ifBlank { "Pending" }}\nSaved: $forecastTime • Settled: $resultTime"
+                "${entry.category}\nPREDICTION: ${entry.forecast}\nACTUAL RESULT: ${entry.actual.ifBlank { "PENDING" }}\nPREDICTION STATUS: $state\nSaved: $forecastTime • Settled: $resultTime"
             }
             val byCategory = PredictionResultTracker.categorySummaries(entries).joinToString("\n") { item ->
                 val accuracy = item.accuracyPercent?.let { String.format(java.util.Locale.US, "%.1f%%", it) } ?: "N/A"
-                "${item.category}: ${item.correct}/${item.settled} correct • $accuracy • ${item.total} saved"
+                "${item.category}: ${item.correct} WIN / ${item.settled - item.correct} LOSS • $accuracy • ${item.total} saved"
             }
-            return "OVERALL\nSaved forecasts: ${summary.total}\nSettled results: ${summary.settled}\nCorrect matches: ${summary.correct}\nAccuracy: ${summary.accuracyPercent?.let { String.format(java.util.Locale.US, "%.1f%%", it) } ?: "N/A — no settled results"}\n\nACCURACY BY GAME / CATEGORY\n${byCategory.ifBlank { "No category data yet." }}\n\nLATEST FORECAST VS ACTUAL\n${recent.ifBlank { "No forecasts saved yet." }}\n\nCORRECT/INCORRECT uses exact case-insensitive label matching. Pending forecasts are excluded from accuracy. Results are owner-entered and not independently verified."
+            return "OVERALL\nSaved forecasts: ${summary.total}\nSettled results: ${summary.settled}\nWIN: ${summary.correct}\nAccuracy: ${summary.accuracyPercent?.let { String.format(java.util.Locale.US, "%.1f%%", it) } ?: "N/A — no settled results"}\n\nACCURACY BY GAME / CATEGORY\n${byCategory.ifBlank { "No category data yet." }}\n\nLATEST FORECAST VS ACTUAL\n${recent.ifBlank { "No forecasts saved yet." }}\n\nWIN/LOSS uses exact case-insensitive label matching. Pending forecasts are excluded from accuracy. Results are owner-entered and not independently verified."
         }
         val categoryInput = EditText(this).apply {
             hint = "Game/category (e.g. Baccarat, Sports, Roulette)"
@@ -2036,6 +2036,16 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                         }
                         if (currentOcr.isBlank() || capturedAt <= 0L || ageMs !in 0L..10_000L) {
                             Toast.makeText(this, "Fresh OCR nahi mila. Current game screen par scan complete hone dein.", Toast.LENGTH_LONG).show()
+                            return@setOnClickListener
+                        }
+                        val roundSnapshot = GameRoundScreenParser.parse(currentOcr)
+                        if (chosen.category.uppercase(Locale.US).contains("ANDAR") &&
+                            chosen.category.uppercase(Locale.US).contains("BAHAR") &&
+                            roundSnapshot?.game == "ANDAR BAHAR" &&
+                            roundSnapshot.resultCandidate in listOf("ANDAR", "BAHAR")
+                        ) {
+                            actualInput.setText(roundSnapshot.resultCandidate)
+                            Toast.makeText(this, "Andar Bahar actual-result candidate filled. Original screen se verify karke SAVE karein.", Toast.LENGTH_LONG).show()
                             return@setOnClickListener
                         }
                         val parsed = ScreenResultCandidateParser.parse(currentOcr)
@@ -2321,17 +2331,35 @@ Add new decisions, test results, dates and next steps below. This journal is sto
         }
 
         val verifiedGameId = ruleGate?.gameId.orEmpty()
-        val resultDisplay = GamePredictionResultEngine.display(
-            predictedOutcome = null,
-            verification = GamePredictionResultEngine.Verification(
-                gameIdentified = game != null,
-                providerAndVariantVerified =
-                    !prefs.getString("owner_verified_game_provider_$verifiedGameId", null).isNullOrBlank() &&
-                    !prefs.getString("owner_verified_game_variant_$verifiedGameId", null).isNullOrBlank(),
-                rulesOwnerConfirmed = prefs.getBoolean("owner_verified_game_rules_$verifiedGameId", false),
-                liveInputsVerified = ruleGate?.mayStartAnalysis == true
+        // Route live OCR through the shared identification/rules/prediction coordinator.
+        // No candidate model is connected yet, so this path correctly remains WAIT.
+        val ownerVerifiedOutcomes = if (game.equals("ANDAR BAHAR", ignoreCase = true)) {
+            prefs.getString("andar_bahar_history", "").orEmpty()
+                .split(Regex("[,;\\s]+"))
+                .map { it.trim().uppercase(java.util.Locale.ROOT) }
+                .filter { it == "ANDAR" || it == "BAHAR" }
+        } else emptyList()
+
+        val coordinatorReport = GameAnalysisPredictionEngine.analyze(
+            GameAnalysisPredictionEngine.Request(
+                screenText = text,
+                provider = prefs.getString("owner_verified_game_provider_$verifiedGameId", null),
+                exactVariant = prefs.getString("owner_verified_game_variant_$verifiedGameId", null),
+                rulesConfirmedByOwner = prefs.getBoolean("owner_verified_game_rules_$verifiedGameId", false),
+                roundIsActive = snapshot?.nextRoundDetected == true,
+                requiredInputsPresent = if (game.equals("ANDAR BAHAR", ignoreCase = true)) {
+                    AndarBaharScreenParser.explicitlyDetectedInputKeys(text)
+                } else emptySet(),
+                history = ownerVerifiedOutcomes.map { UniversalGameAnalysisEngine.Observation(it) },
+                candidateOutcome = null,
+                validationCases = 0,
+                validationCorrect = 0,
+                baselineAccuracyPercent = 0.0,
+                ownerVerifiedHistory = ownerVerifiedOutcomes.isNotEmpty(),
+                transitionOutcomes = ownerVerifiedOutcomes
             )
         )
+        val resultDisplay = coordinatorReport.prediction
 
         val historyKey = game?.let { "game_history_sequence_v1_${it.replace(' ', '_')}" }
         val historyRows = historyKey?.let { prefs.getString(it, "").orEmpty() }.orEmpty()
@@ -2339,14 +2367,16 @@ Add new decisions, test results, dates and next steps below. This journal is sto
         val historyOutcomes = historyRows.mapNotNull { row ->
             row.split("|", limit = 3).getOrNull(1)?.takeIf { it.isNotBlank() }
         }
-        // Do not expose even descriptive game-history analysis until the
-        // exact game/provider/variant/rules/round and all required live inputs
-        // have passed the verification gate.
-        val historyReport = if (ruleGate?.mayStartAnalysis == true &&
-            category != null && historyOutcomes.size >= 2
+        // OCR-extracted history rows are explicitly UNVERIFIED and must never
+        // enter analysis. Only the separately owner-verified Andar/Bahar sequence
+        // may be analyzed, after the live game/rules/input gate passes.
+        val historyReport = if (game == "ANDAR BAHAR" &&
+            ruleGate?.mayStartAnalysis == true &&
+            ownerVerifiedOutcomes.size >= 2
         ) {
             UniversalGameAnalysisEngine.analyze(
-                category, historyOutcomes.map { UniversalGameAnalysisEngine.Observation(it) }
+                UniversalGameAnalysisEngine.Category.ANDAR_BAHAR,
+                ownerVerifiedOutcomes.map { UniversalGameAnalysisEngine.Observation(it) }
             ).getOrNull()
         } else null
 
@@ -2379,13 +2409,16 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                 append("RULE GATE: ").append(ruleGate.state).append("\n")
                 append(ruleGate.message).append("\n")
             }
+            append("ROUND RESULT (OCR / RULE-CALCULATED, VERIFY): ")
+                .append(snapshot?.resultCandidate ?: "NOT CONFIRMED").append("\n")
             append("NEXT GAME PICK")
                 .append(": ").append(resultDisplay.status).append("\n")
             if (resultDisplay.outcome != null) {
                 append("NEXT GAME: ").append(resultDisplay.outcome).append("\n")
             }
-            append(resultDisplay.detail)
-        }.take(460)
+            append(resultDisplay.detail).append("\n")
+            append("VALIDATION: ").append(coordinatorReport.message)
+        }.take(700)
 
         target.text = buildString {
             append("LIVE SCREEN → HISTORY / ANALYSIS / PREDICTION / RESULT • LOCAL\n")
@@ -2425,11 +2458,14 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                     append("\nANALYSIS: Waiting for at least 2 clearly labelled history outcomes for this exact game.\n")
                 }
             }
-            append("\n").append(resultDisplay.headline).append(": ").append(resultDisplay.status).append("\n")
+            append("\nROUND RESULT (OCR / RULE-CALCULATED, NOT OWNER-VERIFIED): ")
+                .append(snapshot?.resultCandidate ?: "NOT CONFIRMED").append("\n")
+            append(resultDisplay.headline).append(": ").append(resultDisplay.status).append("\n")
             if (resultDisplay.outcome != null) {
                 append("NEXT GAME PICK: ").append(resultDisplay.outcome).append("\n")
             }
             append(resultDisplay.detail).append("\n")
+            append("VALIDATION / WAIT REASON: ").append(coordinatorReport.message).append("\n")
             append("ACTUAL RESULT: Only owner-confirmed results count toward accuracy. Check Result Tracker.")
         }
     }

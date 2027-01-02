@@ -222,8 +222,8 @@ class EngineRegressionTest {
         entries = PredictionResultTracker.settleById(entries, entries[0].id, "red", 400L)
         entries = PredictionResultTracker.settleById(entries, entries[1].id, "RED", 500L)
 
-        assertEquals("CORRECT", PredictionResultTracker.outcomeLabel(entries[0]))
-        assertEquals("INCORRECT", PredictionResultTracker.outcomeLabel(entries[1]))
+        assertEquals("WIN", PredictionResultTracker.outcomeLabel(entries[0]))
+        assertEquals("LOSS", PredictionResultTracker.outcomeLabel(entries[1]))
         assertEquals("PENDING", PredictionResultTracker.outcomeLabel(entries[2]))
 
         val categories = PredictionResultTracker.categorySummaries(entries)
@@ -351,22 +351,45 @@ class EngineRegressionTest {
         )
     }
 
+    private fun assertParsedResult(screen: String, expectedGame: String, expectedResult: String?) {
+        val parsed = GameRoundScreenParser.parse(screen)
+        assertNotNull("Game was not identified: $screen", parsed)
+        assertEquals(expectedGame, parsed!!.game)
+        assertEquals("Unexpected resultCandidate for screen: $screen", expectedResult, parsed.resultCandidate)
+    }
+
     @Test
-    fun sixGameParserKeepsGameHistoriesSeparateAndReadsOnlyExplicitResults() {
-        val cases = listOf(
-            "ANDAR BAHAR\nWINNER: BAHAR\nNEXT ROUND" to ("ANDAR BAHAR" to null),
-            "LIVE ROULETTE\nWINNING NUMBER: 17\nPLACE YOUR BETS" to ("ROULETTE" to "NUMBER 17"),
-            "BACCARAT\nBANKER WINS\nBETTING OPEN" to ("BACCARAT" to "BANKER"),
-            "DRAGON TIGER\nDRAGON WINS\nNEW ROUND" to ("DRAGON TIGER" to "DRAGON"),
-            "TEEN PATTI\nWINNER: PLAYER" to ("TEEN PATTI" to "PLAYER"),
-            "BLACKJACK\nDEALER WINS" to ("BLACKJACK" to "DEALER")
-        )
-        cases.forEach { (screen, expected) ->
-            val parsed = GameRoundScreenParser.parse(screen)
-            assertNotNull("Game was not identified: $screen", parsed)
-            assertEquals(expected.first, parsed!!.game)
-            assertEquals(expected.second, parsed.resultCandidate)
-        }
+    fun parserAndarBaharIgnoresGenericWinnerLabel() {
+        assertParsedResult("ANDAR BAHAR\nWINNER: BAHAR\nNEXT ROUND", "ANDAR BAHAR", null)
+    }
+
+    @Test
+    fun parserRouletteReadsExplicitWinningNumber() {
+        assertParsedResult("LIVE ROULETTE\nWINNING NUMBER: 17\nPLACE YOUR BETS", "ROULETTE", "NUMBER 17")
+    }
+
+    @Test
+    fun parserBaccaratReadsBankerWins() {
+        assertParsedResult("BACCARAT\nBANKER WINS\nBETTING OPEN", "BACCARAT", "BANKER")
+    }
+
+    @Test
+    fun parserDragonTigerReadsDragonWins() {
+        assertParsedResult("DRAGON TIGER\nDRAGON WINS\nNEW ROUND", "DRAGON TIGER", "DRAGON")
+    }
+
+    @Test
+    fun parserTeenPattiReadsExplicitPlayerWinner() {
+        assertParsedResult("TEEN PATTI\nWINNER: PLAYER", "TEEN PATTI", "PLAYER")
+    }
+
+    @Test
+    fun parserBlackjackReadsDealerWins() {
+        assertParsedResult("BLACKJACK\nDEALER WINS", "BLACKJACK", "DEALER")
+    }
+
+    @Test
+    fun parserKeepsGameHistoriesSeparateAndRejectsAmbiguousScreens() {
         assertTrue(GameRoundScreenParser.parse("ANDAR BAHAR\nBLACKJACK") == null)
         val ocrVariants = listOf(
             "ANDARBAHAR" to "ANDAR BAHAR",

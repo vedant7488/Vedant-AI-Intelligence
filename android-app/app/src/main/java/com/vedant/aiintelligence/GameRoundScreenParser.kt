@@ -58,7 +58,16 @@ object GameRoundScreenParser {
         val result = when (game) {
             // Andar Bahar winner must come from the first Joker-rank card dealt to either side,
             // never from a generic WINNER label or player/person name.
-            "ANDAR BAHAR" -> null
+            // Accept only an explicitly labelled Andar/Bahar actual winner.
+            "ANDAR BAHAR" -> {
+                // A generic WINNER label is not authoritative for Andar/Bahar:
+                // OCR may attach it to a player/person panel. Reject this screen
+                // as an actual result rather than interpreting the side name.
+                val genericWinnerLabel = Regex("""\bWINNER\s*[:\-]""").containsMatchIn(normalized)
+                if (genericWinnerLabel) null
+                else explicitWinner(normalized, listOf("ANDAR", "BAHAR"), allowGenericWinner = false)
+                    ?: explicitAndarBaharResult(normalized)
+            }
             "BACCARAT" -> explicitWinner(normalized, listOf("PLAYER", "BANKER", "TIE"))
             "DRAGON TIGER" -> explicitWinner(normalized, listOf("DRAGON", "TIGER", "TIE"))
             "TEEN PATTI" -> explicitWinner(normalized, listOf("PLAYER", "DEALER"))
@@ -74,21 +83,70 @@ object GameRoundScreenParser {
         return Snapshot(game, result, roundEvidence != null, roundEvidence)
     }
 
-    private fun explicitWinner(text: String, outcomes: List<String>): String? {
-        for (outcome in outcomes) {
+    /**
+     * Derive an Andar/Bahar round result only from four explicitly labelled,
+     * ordered OCR fields. This is a deterministic rules calculation, not a
+     * forecast. Missing or malformed deal data remains unresolved.
+     */
+    private fun explicitAndarBaharResult(text: String): String? {
+        fun field(pattern: Regex): String? =
+            pattern.find(text)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
+
+        val joker = field(Regex(
+            """(?im)^\s*JOKER(?:\s+CARD)?\s*[:=-]\s*(10|[2-9]|ACE|A|JACK|J|QUEEN|Q|KING|K)(?:\s+OF\s+(?:HEARTS?|DIAMONDS?|CLUBS?|SPADES?))?\s*$"""
+        )) ?: return null
+        val firstSide = field(Regex(
+            """(?im)^\s*(?:FIRST\s+(?:DEAL(?:ING)?\s+)?SIDE|DEALING\s+FIRST)\s*[:=-]\s*(ANDAR|BAHAR)\s*$"""
+        )) ?: return null
+        fun cards(label: String): List<String>? {
+            val value = field(Regex("""(?im)^\s*${label}\s+CARDS\s*[:=-]\s*(.+?)\s*$""")) ?: return null
+            val tokens = value.split(Regex("""[,;|]""")).map { it.trim() }
+            if (tokens.isEmpty() || tokens.any {
+                !Regex("""^\s*(?:10|[2-9]|ACE|A|JACK|J|QUEEN|Q|KING|K)(?:\b|\s|$)""")
+                    .containsMatchIn(it.uppercase(java.util.Locale.ROOT))
+            }) return null
+            return tokens
+        }
+        val andar = cards("ANDAR") ?: return null
+        val bahar = cards("BAHAR") ?: return null
+        return AndarBaharScreenParser.evaluateRound(joker, andar, bahar, firstSide)
+            .getOrNull()?.winnerSide
+    }
+
+    private fun explicitWinner(
+        text: String,
+        outcomes: List<String>,
+        allowGenericWinner: Boolean = true
+    ): String? {
+        // A generic WINNER label is not accepted as an Andar/Bahar result,
+        // but it still invalidates a conflicting explicit RESULT label.
+        val allLabelled = outcomes.filter { outcome ->
+            val escaped = Regex.escape(outcome)
+            Regex("""\b(?:WINNER|WON BY|RESULT|ROUND RESULT|WINNING SIDE)\s*[:\-]?\s*$escaped\b""")
+                .containsMatchIn(text)
+        }
+        if (allLabelled.distinct().size > 1) return null
+
+        val acceptedLabels = if (allowGenericWinner) {
+            "WINNER|WON BY|RESULT|ROUND RESULT|WINNING SIDE"
+        } else {
+            "WON BY|RESULT|ROUND RESULT|WINNING SIDE"
+        }
+        val accepted = outcomes.filter { outcome ->
             val escaped = Regex.escape(outcome)
             val patterns = listOf(
-                Regex("""\b(?:WINNER|WON BY|RESULT)\s*[:\-]?\s*$escaped\b"""),
-                Regex("""\b$escaped\s+(?:WINS|WINNER)\b""")
+                Regex("""\b(?:$acceptedLabels)\s*[:\-]?\s*$escaped\b"""),
+                Regex("""\b$escaped\s+(?:WINS|WINNER|SIDE\s+WINS|SIDE\s+WON)\b"""),
+                Regex("""\b(?:SIDE\s+WON|WON)\s+BY\s+$escaped\b""")
             )
-            if (patterns.any { it.containsMatchIn(text) }) return outcome
+            patterns.any { it.containsMatchIn(text) }
         }
-        return null
+        return accepted.singleOrNull()
     }
 
     private fun rouletteResult(text: String): String? {
         val match = Regex(
-            """\b(?:WINNING NUMBER|LAST NUMBER|RESULT)\s*[:#\-]?\s*(0|[1-9]|[12]\d|3[0-6])\b"""
+            """\b(?:WINNING NUMBER|LAST NUMBER|RESULT)\s*[:#\-]?\s*(36|3[0-5]|[12]?[0-9])\b"""
         ).find(text) ?: return null
         return "NUMBER ${match.groupValues[1]}"
     }
