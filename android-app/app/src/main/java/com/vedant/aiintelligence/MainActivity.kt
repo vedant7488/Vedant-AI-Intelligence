@@ -2643,7 +2643,7 @@ Add new decisions, test results, dates and next steps below. This journal is sto
             .setPositiveButton("Analyze") { _, _ ->
                 val rawHistory = historyInput.text.toString()
                 val outcomes = rawHistory
-                    .split(Regex("[,;\\n|]+"))
+                    .split(Regex("[,;\n|]+"))
                     .map { it.trim().uppercase(java.util.Locale.ROOT) }
                     .filter { it.isNotBlank() }
                 val analysis = AndarBaharHistoryAnalysis.analyze(outcomes)
@@ -2654,21 +2654,21 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                     onSuccess = { report ->
                         val sequence = report.sequenceAnalysis
                         val walkForward = report.walkForwardEvaluation
-                        "Owner-entered history: ${sequence.sampleSize} results\\n" +
-                        "ANDAR: ${sequence.andarCount} (${"%.1f".format(sequence.andarFrequencyPercent)}%)\\n" +
-                        "BAHAR: ${sequence.baharCount} (${"%.1f".format(sequence.baharFrequencyPercent)}%)\\n" +
-                        "Latest: ${if (sequence.latestSide == 'A') "ANDAR" else "BAHAR"} × ${sequence.latestStreak}\\n\\n" +
-                        "Transition estimate after latest side (descriptive only):\\n" +
+                        "Owner-entered history: ${sequence.sampleSize} results\n" +
+                        "ANDAR: ${sequence.andarCount} (${"%.1f".format(sequence.andarFrequencyPercent)}%)\n" +
+                        "BAHAR: ${sequence.baharCount} (${"%.1f".format(sequence.baharFrequencyPercent)}%)\n" +
+                        "Latest: ${if (sequence.latestSide == 'A') "ANDAR" else "BAHAR"} × ${sequence.latestStreak}\n\n" +
+                        "Transition estimate after latest side (descriptive only):\n" +
                         "ANDAR: ${"%.1f".format(sequence.estimatedNextAndarPercent)}% | " +
-                        "BAHAR: ${"%.1f".format(sequence.estimatedNextBaharPercent)}%\\n" +
-                        "Transitions in sample: ${sequence.transitionsFromLatest}\\n\\n" +
+                        "BAHAR: ${"%.1f".format(sequence.estimatedNextBaharPercent)}%\n" +
+                        "Transitions in sample: ${sequence.transitionsFromLatest}\n\n" +
                         (walkForward?.let {
-                            "Chronological walk-forward check: ${it.evaluatedRounds} rounds\\n" +
-                            "Model Brier: ${"%.4f".format(it.modelBrierScore)}\\n" +
-                            "Base-rate Brier: ${"%.4f".format(it.baselineBrierScore)}\\n" +
-                            "Beats baseline: ${if (it.modelBeatsBaseline) "YES" else "NO"}\\n" +
-                            "Calibration gap: ${"%.1f".format(it.calibrationGapPercentagePoints)} points\\n\\n"
-                        } ?: "Walk-forward check: more history required.\\n\\n") +
+                            "Chronological walk-forward check: ${it.evaluatedRounds} rounds\n" +
+                            "Model Brier: ${"%.4f".format(it.modelBrierScore)}\n" +
+                            "Base-rate Brier: ${"%.4f".format(it.baselineBrierScore)}\n" +
+                            "Beats baseline: ${if (it.modelBeatsBaseline) "YES" else "NO"}\n" +
+                            "Calibration gap: ${"%.1f".format(it.calibrationGapPercentagePoints)} points\n\n"
+                        } ?: "Walk-forward check: more history required.\n\n") +
                         "Decision: NO VALIDATED NEXT-ROUND PICK. Historical transitions and retrospective scores are not proof of a reliable future edge."
                     },
                     onFailure = { it.message ?: "History check karein." }
