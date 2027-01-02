@@ -12,6 +12,15 @@ object AndarBaharHistoryAnalysis {
         val walkForwardEvaluation: AndarBaharWalkForwardEvaluator.Evaluation?
     )
 
+    /** Strictly parses owner-attested history; one unknown token invalidates the full sequence. */
+    fun parseOwnerVerifiedHistory(raw: String): List<String>? {
+        if (raw.isBlank() || raw.length > 20_000) return null
+        val tokens = raw.split(Regex("[,;|\\\\s]+"))
+            .map { it.trim().uppercase(java.util.Locale.ROOT) }
+            .filter { it.isNotBlank() }
+        return tokens.takeIf { it.isNotEmpty() && it.all { value -> value == "ANDAR" || value == "BAHAR" } }
+    }
+
     fun analyze(outcomesOldestFirst: List<String>): Result<Report> = runCatching {
         require(outcomesOldestFirst.size >= 2) {
             "At least 2 owner-entered Andar-Bahar outcomes are required."
