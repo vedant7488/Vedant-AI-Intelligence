@@ -2371,6 +2371,17 @@ Add new decisions, test results, dates and next steps below. This journal is sto
         }
         val coordinatorReport = liveCycle.analysis
         val resultDisplay = coordinatorReport.prediction
+        val transitionHistorySummary = coordinatorReport.transitionHistoryEvaluation?.let { report ->
+            val evaluation = report.walkForwardEvaluation
+            if (evaluation == null) {
+                "HISTORY EVALUATION: Need more than 10 owner-verified results.\n"
+            } else {
+                "HISTORY WALK-FORWARD: ${evaluation.evaluatedRounds} tested rounds; " +
+                    "model Brier ${"%.4f".format(evaluation.modelBrierScore)} vs " +
+                    "baseline ${"%.4f".format(evaluation.baselineBrierScore)}; " +
+                    "beats baseline: ${evaluation.modelBeatsBaseline}; NOT a validated next-round pick.\n"
+            }
+        }.orEmpty()
 
         val historyKey = game?.let { "game_history_sequence_v1_${it.replace(' ', '_')}" }
         val historyRows = historyKey?.let { prefs.getString(it, "").orEmpty() }.orEmpty()
@@ -2428,7 +2439,8 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                 append("NEXT GAME: ").append(resultDisplay.outcome).append("\n")
             }
             append(resultDisplay.detail).append("\n")
-            append("VALIDATION: ").append(coordinatorReport.message)
+            append("VALIDATION: ").append(coordinatorReport.message).append("\n")
+            append(transitionHistorySummary)
         }.take(700)
 
         target.text = buildString {
@@ -2477,6 +2489,7 @@ Add new decisions, test results, dates and next steps below. This journal is sto
             }
             append(resultDisplay.detail).append("\n")
             append("VALIDATION / WAIT REASON: ").append(coordinatorReport.message).append("\n")
+            append(transitionHistorySummary)
             append("ACTUAL RESULT: Only owner-confirmed results count toward accuracy. Check Result Tracker.")
         }
     }
