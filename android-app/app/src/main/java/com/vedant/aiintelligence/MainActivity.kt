@@ -2340,25 +2340,36 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                 .filter { it == "ANDAR" || it == "BAHAR" }
         } else emptyList()
 
-        val coordinatorReport = GameAnalysisPredictionEngine.analyze(
-            GameAnalysisPredictionEngine.Request(
-                screenText = text,
-                provider = prefs.getString("owner_verified_game_provider_$verifiedGameId", null),
-                exactVariant = prefs.getString("owner_verified_game_variant_$verifiedGameId", null),
-                rulesConfirmedByOwner = prefs.getBoolean("owner_verified_game_rules_$verifiedGameId", false),
-                roundIsActive = snapshot?.nextRoundDetected == true,
-                requiredInputsPresent = if (game.equals("ANDAR BAHAR", ignoreCase = true)) {
-                    AndarBaharScreenParser.explicitlyDetectedInputKeys(text)
-                } else emptySet(),
-                history = ownerVerifiedOutcomes.map { UniversalGameAnalysisEngine.Observation(it) },
-                candidateOutcome = null,
-                validationCases = 0,
-                validationCorrect = 0,
-                baselineAccuracyPercent = 0.0,
-                ownerVerifiedHistory = ownerVerifiedOutcomes.isNotEmpty(),
-                transitionOutcomes = ownerVerifiedOutcomes
-            )
+        val liveRequest = GameAnalysisPredictionEngine.Request(
+            screenText = text,
+            provider = prefs.getString("owner_verified_game_provider_$verifiedGameId", null),
+            exactVariant = prefs.getString("owner_verified_game_variant_$verifiedGameId", null),
+            rulesConfirmedByOwner = prefs.getBoolean("owner_verified_game_rules_$verifiedGameId", false),
+            roundIsActive = snapshot?.nextRoundDetected == true,
+            requiredInputsPresent = if (game.equals("ANDAR BAHAR", ignoreCase = true)) {
+                AndarBaharScreenParser.explicitlyDetectedInputKeys(text)
+            } else emptySet(),
+            history = ownerVerifiedOutcomes.map { UniversalGameAnalysisEngine.Observation(it) },
+            candidateOutcome = null,
+            validationCases = 0,
+            validationCorrect = 0,
+            baselineAccuracyPercent = 0.0,
+            ownerVerifiedHistory = ownerVerifiedOutcomes.isNotEmpty(),
+            transitionOutcomes = ownerVerifiedOutcomes
         )
+        val existingLearningForecasts = PredictionLearningEngine.decodeForecasts(
+            prefs.getString("prediction_learning_forecasts_v1", "").orEmpty()
+        )
+        val liveCycle = GamePredictionLifecycleEngine.analyzeAndRecord(
+            liveRequest, existingLearningForecasts, System.currentTimeMillis()
+        )
+        if (liveCycle.savedForecastId != null) {
+            prefs.edit().putString(
+                "prediction_learning_forecasts_v1",
+                PredictionLearningEngine.encodeForecasts(liveCycle.forecasts)
+            ).apply()
+        }
+        val coordinatorReport = liveCycle.analysis
         val resultDisplay = coordinatorReport.prediction
 
         val historyKey = game?.let { "game_history_sequence_v1_${it.replace(' ', '_')}" }
@@ -2386,7 +2397,7 @@ Add new decisions, test results, dates and next steps below. This journal is sto
         val betting = BettingScreenParser.parse(text).getOrNull()
         val stock = StockScreenParser.parse(text).getOrNull()
         val candidateDetails = buildList {
-            snapshot?.resultCandidate?.let { add("Visible result candidate: $it (OCR UNVERIFIED)") }
+            liveCycle.actualResultCandidate?.let { add("Visible result candidate: $it (OCR UNVERIFIED)") }
             if (snapshot?.nextRoundDetected == true) add("Round signal: ${snapshot.nextRoundEvidence}")
             if (casino?.decimalOddsCandidates?.isNotEmpty() == true)
                 add("Visible decimal-odds candidates: ${casino.decimalOddsCandidates.joinToString(", ")} (unverified)")
@@ -2410,7 +2421,7 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                 append(ruleGate.message).append("\n")
             }
             append("ROUND RESULT (OCR / RULE-CALCULATED, VERIFY): ")
-                .append(snapshot?.resultCandidate ?: "NOT CONFIRMED").append("\n")
+                .append(liveCycle.actualResultCandidate ?: "NOT CONFIRMED").append("\n")
             append("NEXT GAME PICK")
                 .append(": ").append(resultDisplay.status).append("\n")
             if (resultDisplay.outcome != null) {
@@ -2459,7 +2470,7 @@ Add new decisions, test results, dates and next steps below. This journal is sto
                 }
             }
             append("\nROUND RESULT (OCR / RULE-CALCULATED, NOT OWNER-VERIFIED): ")
-                .append(snapshot?.resultCandidate ?: "NOT CONFIRMED").append("\n")
+                .append(liveCycle.actualResultCandidate ?: "NOT CONFIRMED").append("\n")
             append(resultDisplay.headline).append(": ").append(resultDisplay.status).append("\n")
             if (resultDisplay.outcome != null) {
                 append("NEXT GAME PICK: ").append(resultDisplay.outcome).append("\n")
