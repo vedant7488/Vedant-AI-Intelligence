@@ -17,8 +17,11 @@ object PredictionResultTracker {
         val settledAt: Long = 0L
     ) {
         val isSettled: Boolean get() = actual.isNotBlank()
-        val isCorrect: Boolean get() = isSettled &&
-            PredictionResultTracker.canonicalOutcome(category, forecast).equals(PredictionResultTracker.canonicalOutcome(category, actual), ignoreCase = true)
+        val isVerifiable: Boolean get() = isSettled && (!PredictionResultTracker.isAndarBahar(category) ||
+            (PredictionResultTracker.comparableOutcome(category, forecast) in setOf("ANDAR", "BAHAR") &&
+                PredictionResultTracker.comparableOutcome(category, actual) in setOf("ANDAR", "BAHAR")))
+        val isCorrect: Boolean get() = isVerifiable &&
+            PredictionResultTracker.comparableOutcome(category, forecast) == PredictionResultTracker.comparableOutcome(category, actual)
     }
 
     data class Summary(val total: Int, val settled: Int, val correct: Int, val accuracyPercent: Double?)
@@ -33,6 +36,7 @@ object PredictionResultTracker {
     /** Exact label comparison only; pending records are never counted as correct or incorrect. */
     fun outcomeLabel(entry: Entry): String = when {
         !entry.isSettled -> "PENDING"
+        !entry.isVerifiable -> "UNVERIFIED"
         entry.isCorrect -> "WIN"
         else -> "LOSS"
     }
@@ -41,7 +45,7 @@ object PredictionResultTracker {
     fun categorySummaries(entries: List<Entry>): List<CategorySummary> =
         entries.groupBy { it.category.trim().lowercase(java.util.Locale.ROOT) }
             .map { (_, group) ->
-                val settled = group.filter { it.isSettled }
+                val settled = group.filter { it.isVerifiable }
                 val correct = settled.count { it.isCorrect }
                 CategorySummary(
                     category = group.first().category.trim(),
@@ -74,7 +78,7 @@ object PredictionResultTracker {
     fun add(entries: List<Entry>, category: String, forecast: String, now: Long): List<Entry> {
         require(category.isNotBlank() && forecast.isNotBlank()) { "Game category aur forecast dono required hain." }
         require(category.length <= 80 && forecast.length <= 120) { "Input bahut lamba hai." }
-        val normalizedForecast = canonicalOutcome(category, forecast)
+        val normalizedForecast = validatedOutcome(category, forecast, "Forecast required hai.")
         val nextId = maxOf(now, (entries.maxOfOrNull { it.id } ?: 0L) + 1L)
         return (entries + Entry(nextId, category.trim(), normalizedForecast, createdAt = now)).takeLast(500)
     }
@@ -84,7 +88,7 @@ object PredictionResultTracker {
         require(actual.length <= 120) { "Result bahut lamba hai." }
         val index = entries.indexOfFirst { it.id == id && !it.isSettled }
         require(index >= 0) { "Selected forecast pending nahi hai. List refresh karke dobara try karein." }
-        val normalizedActual = canonicalOutcome(entries[index].category, actual)
+        val normalizedActual = validatedOutcome(entries[index].category, actual, "Actual result enter karein.")
         return entries.toMutableList().also {
             it[index] = it[index].copy(actual = normalizedActual, settledAt = now)
         }
@@ -97,20 +101,36 @@ object PredictionResultTracker {
     }
 
     /** Normalize only known Andar Bahar side aliases; never guess other games' vocabularies. */
-    private fun canonicalOutcome(category: String, value: String): String {
-        val normalizedCategory = category.trim().uppercase(java.util.Locale.ROOT)
-        val normalizedValue = value.trim().uppercase(java.util.Locale.ROOT)
+    private fun isAndarBahar(category: String): Boolean =
+        category.trim().replace(Regex("[ _-]"), "").equals("ANDARBAHAR", ignoreCase = true)
+
+    /** Normalize only known outcomes. Unknown legacy values remain explicitly unverified. */
+    private fun comparableOutcome(category: String, value: String): String {
+        val normalized = value.trim().uppercase(java.util.Locale.ROOT)
             .replace(Regex("[^A-Z0-9]+"), " ").trim()
-        if (!normalizedCategory.contains("ANDAR") && !normalizedCategory.contains("BAHAR")) return normalizedValue
-        return when (normalizedValue) {
-            "ANDAR", "ANDAR SIDE", "ANDAR WINS", "ANDAR SIDE WON", "ANDAR SIDE WINS" -> "ANDAR"
-            "BAHAR", "BAHAR SIDE", "BAHAR WINS", "BAHAR SIDE WON", "BAHAR SIDE WINS" -> "BAHAR"
-            else -> value.trim()
+        if (!isAndarBahar(category)) return normalized
+        return when (normalized) {
+            "A", "ANDAR", "ANDAR SIDE", "ANDAR WINS", "ANDAR SIDE WON", "ANDAR SIDE WINS" -> "ANDAR"
+            "B", "BAHAR", "BAHAR SIDE", "BAHAR WINS", "BAHAR SIDE WON", "BAHAR SIDE WINS" -> "BAHAR"
+            else -> "INVALID"
         }
     }
 
+    private fun validatedOutcome(category: String, value: String, message: String): String {
+        val trimmed = value.trim()
+        require(trimmed.isNotBlank()) { message }
+        if (isAndarBahar(category)) {
+            val canonical = comparableOutcome(category, trimmed)
+            require(canonical in setOf("ANDAR", "BAHAR")) {
+                "Andar-Bahar result sirf ANDAR ya BAHAR ho sakta hai."
+            }
+            return canonical
+        }
+        return trimmed
+    }
+
     fun summary(entries: List<Entry>): Summary {
-        val settled = entries.filter { it.isSettled }
+        val settled = entries.filter { it.isVerifiable }
         val correct = settled.count { it.isCorrect }
         return Summary(entries.size, settled.size, correct,
             if (settled.isEmpty()) null else correct * 100.0 / settled.size)
