@@ -20,6 +20,26 @@ class GameRoundScreenParserTest {
         assertNull(result?.resultCandidate)
     }
 
+    @Test fun derivesActualSideFromExplicitJokerAndOrderedDealFields() {
+        val text = """ANDAR BAHAR
+JOKER: A
+FIRST DEALING SIDE: ANDAR
+ANDAR CARDS: K, A
+BAHAR CARDS: Q, 7"""
+        val result = GameRoundScreenParser.parse(text)
+        assertEquals("ANDAR", result?.resultCandidate)
+    }
+
+    @Test fun doesNotDeriveResultWhenOrderedDealHasMissingExpectedCard() {
+        val text = """ANDAR BAHAR
+JOKER: A
+FIRST DEALING SIDE: ANDAR
+ANDAR CARDS: K
+BAHAR CARDS: Q, 7"""
+        val result = GameRoundScreenParser.parse(text)
+        assertNull(result?.resultCandidate)
+    }
+
     @Test fun refusesAmbiguousWinnerText() {
         val result = GameRoundScreenParser.parse("ANDAR BAHAR\nWINNER: ANDAR\nRESULT: BAHAR")
         assertNull(result?.resultCandidate)
